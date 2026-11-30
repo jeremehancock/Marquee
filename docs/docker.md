@@ -23,7 +23,7 @@ and missed the critical PHP2Shell fix (CVE-2026-109618/109619).
 [`php-currency`](../.github/workflows/php-currency.yml) workflow checks every
 Monday whether the published `:latest` runs the newest PHP patch on its line,
 and fails (GitHub notifies you) once it has been behind for more than seven
-days. The fix is a patch release through `/ship`: CI rebuilds the image, and the
+days. The fix is a patch release through `/shipit`: CI rebuilds the image, and the
 GitHub Release tells existing users through the in-app update notice. Run the
 workflow by hand from the Actions tab to check at any time.
 
