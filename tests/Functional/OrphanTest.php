@@ -236,19 +236,25 @@ final class OrphanTest extends AppTestCase
         self::assertCount(1, $remaining);
     }
 
-    public function testGalleryDeleteClearsThePlexMapping(): void
+    public function testGalleryDeleteLeavesAnOrphanToTheOrphansScreen(): void
     {
-        // A regular gallery delete must remove the mapping too, so the poster
-        // cannot later resurface as an orphan.
-        $response = $this->postForm($this->app(), '/library/movies/delete', [
+        // An orphan is still a linked poster: a mapping records it. The gallery
+        // refuses to delete it, leaving file and mapping alone, and it stays on
+        // the Orphans list, which confirms with Plex that the item is gone
+        // before deleting anything.
+        $app = $this->app();
+        $response = $this->postForm($app, '/library/movies/delete', [
             'filename' => 'Gone.jpg',
         ]);
 
         self::assertSame(302, $response->getStatusCode());
-        self::assertFileDoesNotExist($this->postersDir . '/movies/Gone.jpg');
+        self::assertFileExists($this->postersDir . '/movies/Gone.jpg');
 
         $repo = new PlexItemRepository(new Database($this->dataDir . '/marquee.sqlite'));
-        self::assertNull($repo->findByRatingKey('99'));
+        self::assertNotNull($repo->findByRatingKey('99'));
+
+        $body = (string) $this->get($app, '/orphans/list')->getBody();
+        self::assertStringContainsString('href="/posters/movies/Gone.jpg" download', $body);
     }
 
     public function testDeleteWithUnknownCategoryIs404(): void

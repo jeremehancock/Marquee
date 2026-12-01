@@ -155,7 +155,8 @@
         {% set is_linked = plex_configured and poster_facts.mapped %}
         {# One title serves every place this poster is named: the caption, its
            tooltip, the alt text, the mobile sheet, the change-poster dialog, and
-           the delete confirmation. It comes from Plex, with the known year in
+           the delete confirmation (offered only on an unlinked poster, so there
+           it is the filename-derived title). It comes from Plex, with the known year in
            parentheses. Either may be null (a poster with no Plex record, a
            collection with no year), and captionTitle falls back accordingly. #}
         {% set poster_title = poster_facts.title %}
@@ -269,12 +270,20 @@
                            data-related-set="{{ related_set }}"
                            data-related-from="{{ related_from }}">{{ _self.action_body('related', 'Related posters') }}</a>
                         <button type="button" class="btn btn--small" data-action="view" data-url="{{ poster.url }}">{{ _self.action_body('fullscreen', 'Full screen') }}</button>
-                        <form class="js-mutate" method="post" action="{{ poster_base }}/delete"
-                              data-confirm="Permanently delete “{{ caption_title }}”? This cannot be undone.">
-                            {{ csrf_field() }}
-                            <input type="hidden" name="filename" value="{{ poster.filename }}">
-                            <button type="submit" class="btn btn--small btn--danger">{{ _self.action_body('delete', 'Delete') }}</button>
-                        </form>
+                        {# Delete is offered only on a poster no mapping records. A
+                           linked poster would be downloaded again by the next import,
+                           so "permanently" would be false; one whose Plex item is gone
+                           is removed from Orphans. Gated on `mapped`, not is_linked:
+                           with Plex unreachable a linked poster still comes back once
+                           it is reachable again. The server refuses it as well. #}
+                        {% if not poster_facts.mapped %}
+                            <form class="js-mutate" method="post" action="{{ poster_base }}/delete"
+                                  data-confirm="Permanently delete “{{ caption_title }}”? This cannot be undone.">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="filename" value="{{ poster.filename }}">
+                                <button type="submit" class="btn btn--small btn--danger">{{ _self.action_body('delete', 'Delete') }}</button>
+                            </form>
+                        {%~ endif %}
                     </div>
                 </div>
             </div>
