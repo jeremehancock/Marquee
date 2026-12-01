@@ -1,0 +1,63 @@
+name: Something isn't working
+description: A poster that won't import, change or send to Plex, a screen that looks or behaves wrong, or Marquee not starting.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Marquee is tested on one library and a handful of devices, so reports like yours are how it gets better.
+
+        **Never paste your Plex token or attach `plex-connection.json`.** Marquee's log never contains the token, but
+        double-check anything you copy from elsewhere, such as your compose file or a browser's developer tools.
+  - type: input
+    id: version
+    attributes:
+      label: Marquee version
+      description: Shown beside the Marquee link at the bottom of the page, or of the menu on a phone, for example v2.16.1.
+    validations:
+      required: true
+  - type: input
+    id: plex
+    attributes:
+      label: Plex Media Server version
+      placeholder: Plex Media Server 1.43.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Marquee?
+      options:
+        - Docker Compose
+        - Unraid
+        - Another way with Docker (docker run, Portainer, and so on)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Many screens behave differently on a phone and on a computer, so this often matters.
+      placeholder: Windows, Firefox 140 / iPhone, Safari, added to the home screen
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: For example which poster, which screen (Poster Wall, Import from Plex, Find Posters...), and any message Marquee showed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps that lead to it, if you can repeat it.
+      placeholder: |
+        1. Open Movies
+        2. Choose Change poster on any poster
+        3. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The lines from around the time it happened. Marquee's own log is `marquee.log` in the `data` folder of your `/config` volume; `docker logs marquee` has the web server's messages.
+      render: text
