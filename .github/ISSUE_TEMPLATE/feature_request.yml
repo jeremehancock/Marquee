@@ -1,0 +1,37 @@
+name: I'd like Marquee to…
+description: Suggest something new, or a change to how something works.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Two things are out of scope by design: Plex is the source of truth, so every poster in
+        Marquee comes from importing it from Plex (Marquee is not a separate store or backup of artwork), and only the
+        Plex account that owns the server can sign in. Ideas that need either one changed are unlikely to be added.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like
+      description: Describe what Marquee would do. A rough sketch or a screenshot from another app is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help
+      description: What you're trying to do today, and what gets in the way.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Marquee
+      description: Pick more than one if it touches several.
+      multiple: true
+      options:
+        - The gallery and its poster actions
+        - Changing a poster (Plex Posters, Find Posters, upload)
+        - Import from Plex and auto-import
+        - Poster Wall
+        - Settings and signing in
+        - Something else

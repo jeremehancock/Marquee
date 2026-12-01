@@ -738,8 +738,8 @@ you and you'd like to help keep it maintained, you can support development at
 [getmarquee.now/#support](https://getmarquee.now/#support), or from inside the app
 itself — **Support Development**, behind the **⋯** menu in the header, opens the
 same ask over the page you are on rather than sending you to the website.
-Feedback and [bug reports](https://github.com/jeremehancock/Marquee/issues/new?template=bug_report.yml)
-are just as welcome.
+Feedback, [ideas](https://github.com/jeremehancock/Marquee/issues/new?template=feature_request.yml) and
+[bug reports](https://github.com/jeremehancock/Marquee/issues/new?template=bug_report.yml) are just as welcome.
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/jeremehancock)
 
