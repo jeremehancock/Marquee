@@ -10,6 +10,7 @@ use App\Database\PlexItemRecord;
 use App\Database\PlexItemRepository;
 use App\Poster\FilesystemPosterStorage;
 use App\Poster\PosterCategory;
+use App\Poster\PosterDeletion;
 use App\Poster\PosterFacts;
 use App\Poster\PosterFactsIndex;
 use App\Poster\PosterLibrary;
@@ -505,54 +506,34 @@ final class PosterLibraryTest extends TestCase
         self::assertSame('Star Wars', $result->items[0]->title());
     }
 
-    public function testDeleteRemovesPoster(): void
+    public function testDeleteRemovesAnUnlinkedPoster(): void
     {
         $library = $this->library(['Gone.png']);
 
-        self::assertTrue($library->delete(PosterCategory::Movies, 'Gone.png'));
+        self::assertSame(PosterDeletion::Deleted, $library->delete(PosterCategory::Movies, 'Gone.png'));
         self::assertSame(0, $library->browse(PosterCategory::Movies, null, 1)->total);
     }
 
-    public function testDeleteClearsThePlexMapping(): void
+    public function testDeleteRefusesALinkedPosterAndChangesNothing(): void
     {
-        $library = $this->library(['Gone.png']);
+        // A mapped poster would be downloaded again by the next import, so the
+        // delete is refused before the file is touched: the poster and its
+        // mapping both survive.
+        $library = $this->library(['Kept.png']);
         $this->items->upsert(
-            new PlexItemRecord('42', 'movie', 'movies', 'Movies', 'Gone.png', 'Gone.png', time(), '1'),
+            new PlexItemRecord('42', 'movie', 'movies', 'Movies', 'Kept.png', 'Kept.png', time(), '1'),
         );
 
-        self::assertTrue($library->delete(PosterCategory::Movies, 'Gone.png'));
-        self::assertNull($this->items->findByRatingKey('42'));
+        self::assertSame(PosterDeletion::Linked, $library->delete(PosterCategory::Movies, 'Kept.png'));
+        self::assertSame(1, $library->browse(PosterCategory::Movies, null, 1)->total);
+        self::assertNotNull($this->items->findByRatingKey('42'));
     }
 
-    public function testDeleteClearsEveryMappingSharingTheFilename(): void
+    public function testDeleteOfAMissingUnlinkedPosterReportsNotFound(): void
     {
-        // A stale mapping (from a since-recreated Plex item) and the live one
-        // point at the same file; deleting the poster must forget both so the
-        // stale row can never resurface as a duplicate orphan.
-        $library = $this->library(['Test Collection.png']);
-        $this->items->upsert(
-            new PlexItemRecord('99', 'movie', 'movies', 'Movies', 'Test Collection.png', 'Test Collection.png', time(), '1'),
-        );
-        $this->items->upsert(
-            new PlexItemRecord('100', 'movie', 'movies', 'Movies', 'Test Collection.png', 'Test Collection.png', time(), '1'),
-        );
-
-        self::assertTrue($library->delete(PosterCategory::Movies, 'Test Collection.png'));
-        self::assertNull($this->items->findByRatingKey('99'));
-        self::assertNull($this->items->findByRatingKey('100'));
-    }
-
-    public function testDeleteOfMissingFileDoesNotTouchMappings(): void
-    {
-        // No file on disk: storage delete fails, so the mapping is left intact
-        // rather than being cleared on a failed delete.
         $library = $this->library([]);
-        $this->items->upsert(
-            new PlexItemRecord('7', 'movie', 'movies', 'Movies', 'Absent.png', 'Absent.png', time(), '1'),
-        );
 
-        self::assertFalse($library->delete(PosterCategory::Movies, 'Absent.png'));
-        self::assertNotNull($this->items->findByRatingKey('7'));
+        self::assertSame(PosterDeletion::NotFound, $library->delete(PosterCategory::Movies, 'Absent.png'));
     }
 
     /**

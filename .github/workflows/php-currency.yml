@@ -6,7 +6,7 @@ name: PHP currency
 # passed, and the critical PHP2Shell fix (CVE-2026-109618/109619) was missed.
 #
 # Checks what users pull, not a fresh build. Publishes nothing: when it fails,
-# the remedy is a patch release through /ship, whose rebuild picks up the new
+# the remedy is a patch release through /shipit, whose rebuild picks up the new
 # PHP and whose GitHub Release tells existing users through the in-app notice.
 # GitHub notifies whoever last edited this schedule when a scheduled run fails.
 on:

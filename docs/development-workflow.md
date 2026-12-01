@@ -184,7 +184,7 @@ entirely — it is a security control rather than a structural exception. See
   `/openspec-archive-change`.
 - **`CLAUDE.md`** — loaded into every Claude Code session automatically. It
   carries the rules that apply while working (spec-first, the quality gates, the
-  code conventions) and points here for the rest; `.claude/commands/ship.md`
+  code conventions) and points here for the rest; `.claude/commands/shipit.md`
   stays the authority on the release flow itself.
 
 ### Install the OpenSpec CLI
@@ -217,14 +217,14 @@ four** `#`). Archiving folds those deltas into `openspec/specs/`.
 | `/openspec-update-change` | Revise an existing change's artifacts and keep them coherent. |
 | `/openspec-sync-specs` | Sync a change's delta specs into the main specs without archiving. |
 | `/openspec-archive-change` | Finalize a completed change and fold its deltas into the specs. |
-| `/ship` | Everything after `apply`: toolchain, commit, archive, PR, resync. |
+| `/shipit` | Everything after `apply`: toolchain, commit, archive, PR, resync. |
 
 Reach for `/openspec-propose` by default. `/openspec-explore` earns its cost when you
 can't yet state what should be true once the work is done — a vague feature idea,
 or a choice between approaches. For a bug with a known-correct behavior, propose
 straight away and correct the artifacts with `/openspec-update-change` if they miss.
 
-`/ship` is the one to remember after that. It works out what state the change is
+`/shipit` is the one to remember after that. It works out what state the change is
 in and does the next step, so the order doesn't have to be memorized; run it
 again whenever you come back. It never merges a PR and never archives before
 you've validated the `:dev` image — both are yours.
@@ -455,7 +455,7 @@ divergence to look at — drop the flag and merge normally, or rebase.
 [ ] dev synced with main
 ```
 
-`/ship` walks this list for you and will not skip the bump. Leaving `VERSION`
+`/shipit` walks this list for you and will not skip the bump. Leaving `VERSION`
 equal to the latest tag is the quiet failure to watch for: the merge still
 publishes `:latest`, so nothing looks wrong, but no pinned image, tag, or
 GitHub Release is created — and since the in-app update check reads Releases,
@@ -549,5 +549,5 @@ Marquee/
 ├─ docs/              # this file + configuration.md + testing.md + docker.md
 ├─ openspec/          # config.yaml, specs/, changes/
 ├─ .agents/skills/    # the OpenSpec skills (/openspec-*)
-└─ .claude/          # /ship, plus links to the OpenSpec skills
+└─ .claude/          # /shipit, plus links to the OpenSpec skills
 ```

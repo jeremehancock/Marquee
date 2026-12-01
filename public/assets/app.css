@@ -1624,11 +1624,13 @@ h1 {
 /* Poster grid.
 
    The 200px minimum is set by the action stack, not by how posters look. A card
-   is `aspect-ratio: 2 / 3`, so its height is 1.5x the column; the tallest stack —
-   the seven actions shown for a poster linked to Plex — needs about 295px, which
-   wants a column of at least ~197px. At the old 190px minimum a linked poster's
+   is `aspect-ratio: 2 / 3`, so its height is 1.5x the column; the tallest stack
+   was seven actions for a poster linked to Plex, needing about 295px, which wants
+   a column of at least ~197px. At the old 190px minimum a linked poster's
    actions were clipped and the overlay scrolled, which "Poster presentation" has
-   always forbidden ("large enough for the overlay action stack to fit").
+   always forbidden ("large enough for the overlay action stack to fit"). A linked
+   poster no longer offers Delete, so its stack is now six and fits with room to
+   spare; the minimum was kept rather than narrowed to match.
 
    Four columns still fit the 912px content column, so nothing changes at full
    width; five never fit at either value. Retune this with the control height in
@@ -2033,8 +2035,8 @@ h1 {
    which is most of what the icons were meant to fix.
 
    The row must not grow: the glyph is 18px against a 20.48px line box (0.8rem at
-   the inherited 1.6), so the text still sets the height and the seven-action
-   stack occupies exactly what it did before icons. Anything that makes this
+   the inherited 1.6), so the text still sets the height and the action stack
+   occupies exactly what it did before icons. Anything that makes this
    taller — a larger glyph, a wrapped label — puts the stack back over the card's
    height. See the .grid minimum, which is sized against that stack. */
 .card__actions .btn {

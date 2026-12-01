@@ -47,7 +47,8 @@ same idea, cleaner code, built spec-first with [OpenSpec](https://github.com/Fis
     with the number of posters it would find, so you can widen the search
     yourself without it ever widening on its own. A collection that is missing a
     film your library holds gets the same offer.
-  - **Download**, view **Full screen**, or **Delete**.
+  - **Download**, view **Full screen**, or **Delete** (only for a poster that
+    isn't linked to Plex; see the FAQ).
 - **Plex is the source of truth** — changing a poster uploads it to Plex and
   locks the artwork so Plex won't overwrite it.
 - **Efficient imports** — Marquee skips re-downloading posters that haven't
@@ -468,10 +469,17 @@ actually changed in Plex, so re-imports are cheap.)
 **What is orphan detection?**
 It finds posters in Marquee that are no longer linked to any media in Plex —
 usually because you removed that content from Plex, or because you excluded that
-library. Every poster in Marquee came from an import and stays linked to its
-Plex item, so no poster is exempt: replacing one with your own image changes the
-artwork, not the link. Deleting an orphan removes the stored poster and that
-link; it never touches anything in Plex.
+library. Replacing a poster with your own image changes the artwork, not the
+link, so a poster you customised is checked like any other. Deleting an orphan
+removes the stored poster and that link; it never touches anything in Plex.
+
+**Why can't I delete a poster from the gallery?**
+Because it would come back. A poster linked to Plex is downloaded again by the
+next import, which finds a Plex item with no poster in Marquee and fetches one.
+If the media is gone from Plex, the poster becomes an orphan and you remove it
+from **Orphans**. The gallery offers **Delete** only on a poster that isn't
+linked to any Plex item, such as an image placed in the posters folder by hand,
+because nothing would ever bring that one back.
 
 **I excluded a library I'd already imported. What happens to its posters?**
 They become orphans. An excluded library doesn't exist as far as Marquee is
@@ -730,7 +738,8 @@ you and you'd like to help keep it maintained, you can support development at
 [getmarquee.now/#support](https://getmarquee.now/#support), or from inside the app
 itself — **Support Development**, behind the **⋯** menu in the header, opens the
 same ask over the page you are on rather than sending you to the website.
-Feedback and bug reports are just as welcome.
+Feedback and [bug reports](https://github.com/jeremehancock/Marquee/issues/new?template=bug_report.yml)
+are just as welcome.
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/jeremehancock)
 

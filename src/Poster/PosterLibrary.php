@@ -17,9 +17,10 @@ final class PosterLibrary
         private readonly PosterStorage $storage,
         private readonly PosterSearch $search,
         private readonly PosterConfig $config,
-        // Deleting a poster must also forget its Plex mapping. Reading facts for
-        // a render does NOT happen here — the caller reads them once and passes
-        // them in — so this is a write dependency only.
+        // Deleting a poster first asks whether a Plex item mapping records it,
+        // because a linked poster may not be deleted. Reading facts for a render
+        // does NOT happen here (the caller reads them once and passes them in),
+        // so this is used by delete only.
         private readonly PlexItemRepository $items,
         private readonly SortComparator $comparator,
     ) {
@@ -209,17 +210,21 @@ final class PosterLibrary
         ));
     }
 
-    public function delete(PosterCategory $category, string $filename): bool
+    /**
+     * Delete a poster that no Plex item mapping records.
+     *
+     * The mapping is checked before the file is touched, so a refused request
+     * changes nothing. Whether Plex is reachable does not matter: a linked
+     * poster comes back on the next import either way.
+     */
+    public function delete(PosterCategory $category, string $filename): PosterDeletion
     {
-        if (!$this->storage->delete($category, $filename)) {
-            return false;
+        if ($this->items->findByFilename($category->value, $filename) !== null) {
+            return PosterDeletion::Linked;
         }
 
-        // Deleting the file must also forget its Plex mapping; otherwise the
-        // stale row lingers and can resurface as a duplicate orphan once the
-        // same item is recreated and re-imported.
-        $this->items->deleteByCategoryAndFilename($category->value, $filename);
-
-        return true;
+        return $this->storage->delete($category, $filename)
+            ? PosterDeletion::Deleted
+            : PosterDeletion::NotFound;
     }
 }

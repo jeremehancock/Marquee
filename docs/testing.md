@@ -336,9 +336,9 @@ Order matters here — start with the platform check.
 10. **With a search active.** Type a search, then swipe. The destination must open
    filtered by the same search — not unfiltered, and not showing the previous
    category's matches.
-11. **Straight after a change.** Delete a poster, or run an import, then swipe.
-   The destination must reflect what just happened. If it shows the poster you
-   deleted, a stale held copy was trusted.
+11. **Straight after a change.** Delete an orphan from the **Orphans** tray, or
+   run an import, then swipe. The destination must reflect what just happened. If
+   it shows the poster you deleted, a stale held copy was trusted.
 12. **With a tray open.** Open the actions tray, then try to drag sideways over
    it. Nothing must move. Then drag the tray *down* by its handle — it must still
    dismiss normally. The two gestures share the same touches on opposite axes.

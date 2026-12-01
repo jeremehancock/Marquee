@@ -1,5 +1,5 @@
 ---
-name: "Ship"
+name: "Shipit"
 description: Carry a change from implemented to released - commit, PR, archive, resync - without skipping a step
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(openspec:*), Bash(composer:*), Bash(./vendor/bin/*), Read, Edit, Grep, Glob
 category: Workflow
@@ -9,7 +9,7 @@ tags: [workflow, release, git, openspec]
 Carry a change the rest of the way: commit, push, archive, PR, and resync `dev`.
 
 This exists so the steps after `/openspec-apply-change` don't have to be remembered. Run
-`/ship` at any point and it works out where things stand and does the next right
+`/shipit` at any point and it works out where things stand and does the next right
 thing. Run it again later and it picks up where it left off.
 
 **Do not follow these as a fixed sequence.** Detect the current state first, then
@@ -36,7 +36,7 @@ cat VERSION && gh release view --json tagName --jq .tagName
 
 | State | Do this |
 | --- | --- |
-| Active change, tasks incomplete | Stop. Tell the user to run `/openspec-apply-change` first — `/ship` does not write code. |
+| Active change, tasks incomplete | Stop. Tell the user to run `/openspec-apply-change` first — `/shipit` does not write code. |
 | Uncommitted changes | Run the toolchain gate, then the docs gate (both below), then commit. |
 | Commits on `dev` not pushed | Push to `dev`. CI publishes `bozodev/marquee:dev`. |
 | Change complete, not archived, `:dev` not yet validated | **Ask the user to test the `:dev` image.** Do not archive before they confirm. |
@@ -79,7 +79,7 @@ matches. Common triggers — treat as prompts to go read, not a whitelist:
 | `.github/workflows/*` (CI/publish behavior, tags, release flow) | `docs/development-workflow.md` (Branches & tags, Promoting & releasing, Notes) and the README "Docker images" section |
 | Environment variables / config surface (`src/**Config**`, bootstrap, compose examples) | README config/env tables and any `docs/` setup steps |
 | `composer.json` scripts / quality gates | the toolchain commands in `docs/development-workflow.md` (Part 1, cheat sheet) and README |
-| `.claude/commands/*` or the OpenSpec flow | the command tables and mental-model in `docs/development-workflow.md`, and the `/ship` section of `CLAUDE.md` |
+| `.claude/commands/*` or the OpenSpec flow | the command tables and mental-model in `docs/development-workflow.md`, and the `/shipit` section of `CLAUDE.md` |
 | `Dockerfile`, the PHP version, or the image build | `docs/docker.md` (base-tag rule, the PHP-bump checklist) and the PHP versions in `README.md` / `openspec/config.yaml` |
 | Conventions, gates, or workflow rules an agent must follow | `CLAUDE.md` — it is loaded into every session, so a stale rule there misleads silently |
 | A new top-level directory or moved layout | the "Repo layout" tree in `docs/development-workflow.md` |

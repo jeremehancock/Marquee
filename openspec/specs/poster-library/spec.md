@@ -10,7 +10,9 @@ poster's actions on both pointer and touch devices.
 This capability owns *browsing and presenting* posters. Posters enter the
 library through `plex-import`; operating on one poster is `poster-editing`;
 filtering the listing is `search`.
+
 ## Requirements
+
 ### Requirement: Poster categories
 The system SHALL organize posters into four fixed categories — Movies, TV Shows,
 TV Seasons, and Collections — each backed by its own directory within the
@@ -286,9 +288,9 @@ the following row of posters down.
   included nowhere
 
 #### Scenario: The delete confirmation names the poster the same way
-- **WHEN** a user deletes a poster whose caption shows "Louis and the Nazis (2003)"
-- **THEN** the confirmation names that poster identically, rather than showing the
-  raw filename-derived title with its library token
+- **WHEN** a user deletes an unlinked poster, whose caption shows its
+  filename-derived title
+- **THEN** the confirmation names that poster exactly as its caption does
 
 #### Scenario: Non-Plex poster keeps its full title
 - **WHEN** the gallery renders a poster with no `plex_items` record, or one whose
@@ -352,7 +354,8 @@ two competing parentheticals.
 #### Scenario: Tapping a poster opens the action sheet
 - **WHEN** a user taps a poster on a touch device
 - **THEN** a sheet opens listing that poster's actions (change, send/fetch to
-  Plex when linked, download, related posters, full screen, delete) with its title
+  Plex when linked, download, related posters, full screen, delete when
+  unlinked) with its title
 
 #### Scenario: Sheet heading matches the caption
 - **WHEN** the action sheet opens for a Plex-imported poster whose caption shows
@@ -431,20 +434,71 @@ resolved once before.
   newly opened poster resolves — and never shows the previously viewed poster
 
 ### Requirement: Delete a poster
-The system SHALL allow an authenticated user to delete a poster from a category.
-Deleting a poster SHALL remove both the image file and every Plex item mapping
-that points at that poster, so a deleted poster leaves no residual mapping behind.
+The system SHALL allow an authenticated user to delete a poster from a category
+only when that poster is unlinked: no Plex item mapping records it. Deleting an
+unlinked poster SHALL remove its image file, and the gallery SHALL offer Delete
+on an unlinked poster and on no other.
+
+A linked poster SHALL NOT be deletable from the gallery, because deleting it
+does not last. The next import, manual or scheduled, finds the Plex item with no
+record of it, treats it as new, and downloads its poster again, so a
+confirmation promising a permanent delete would be false. An unlinked poster is
+the opposite case: no import can bring it back, and the Orphans screen, which
+works from mappings, can never list it, so the gallery is the only place it can
+be removed. A poster whose Plex item no longer exists is still linked by this
+definition and is removed from the Orphans screen, which confirms with Plex that
+the item is gone before deleting.
+
+Whether a poster is linked SHALL be decided by whether a mapping records it, not
+by whether Plex is currently configured or reachable. Plex being unavailable
+does not make a linked poster's delete last any longer.
+
+The system SHALL enforce this when the delete is requested, not only by not
+offering the control. A request to delete a linked poster SHALL leave the file
+and every mapping untouched and SHALL report that the poster is linked to Plex
+and would return on the next import, which is distinct from the report for a
+poster that does not exist.
 
 #### Scenario: Poster is deleted
-- **WHEN** an authenticated user deletes an existing poster
+- **WHEN** an authenticated user deletes a poster that no Plex item mapping
+  records
 - **THEN** the system removes the image file and it no longer appears in the
   gallery
 
 #### Scenario: Mapping is cleared with the file
-- **WHEN** an authenticated user deletes a poster that was imported from Plex
-- **THEN** the system also removes every Plex item mapping row for that poster's
-  category and filename
-- **AND** no orphan entry can later be produced from that removed mapping
+- **WHEN** an authenticated user deletes a poster
+- **THEN** no Plex item mapping records that poster afterwards, because a poster
+  that has one is refused rather than deleted
+- **AND** no orphan entry can later be produced from the deleted poster
+
+#### Scenario: Delete is offered only on unlinked posters
+- **WHEN** the gallery renders a poster that a Plex item mapping records, and
+  another that none records
+- **THEN** Delete is offered for the unrecorded poster only, in both the hover
+  overlay and the touch action sheet
+
+#### Scenario: A linked poster's delete request is refused
+- **WHEN** a request to delete a poster that a Plex item mapping records reaches
+  the system, whether or not the gallery offered the control
+- **THEN** the image file and every mapping for it are left in place
+- **AND** the user is told the poster is linked to Plex and would come back on
+  the next import
+
+#### Scenario: Unavailable Plex does not unlock delete
+- **WHEN** the gallery renders a poster that a Plex item mapping records while
+  Plex is not configured or cannot be reached
+- **THEN** Delete is not offered for it, and a request to delete it is refused
+
+#### Scenario: A poster linked after the page loaded is refused
+- **WHEN** a user confirms Delete on a poster that was unlinked when the gallery
+  rendered, but an import has since recorded a mapping for it
+- **THEN** the delete is refused with the linked-poster explanation, and the
+  poster remains
+
+#### Scenario: An orphan is not deleted from the gallery
+- **WHEN** a poster's mapping records a Plex item that no longer exists
+- **THEN** the gallery does not offer Delete for it, and it can be removed from
+  the Orphans screen
 
 ### Requirement: Background poster updates
 The gallery SHALL apply poster actions — change, send to Plex, fetch from Plex,
@@ -1545,8 +1599,11 @@ A poster card SHALL be tall enough to show its complete action stack without
 clipping or scrolling, at every viewport width at which the gallery is shown on a
 pointer device. Because a card's height is a fixed ratio of the grid's column
 width, the grid's minimum column width SHALL be large enough that the tallest
-possible stack — the seven actions shown for a poster linked to Plex — fits
-within the resulting card.
+possible stack (the six actions shown for a poster linked to Plex) fits within
+the resulting card. The minimum column width was set when that stack held seven
+actions, Delete among them, and it is kept: a linked poster no longer offers
+Delete, so its stack now fits with room to spare, and narrowing the grid to
+match is a separate decision.
 
 This makes precise the sizing already required by "Poster presentation", which
 states that posters are sized large enough for the overlay action stack to fit.
@@ -1556,7 +1613,7 @@ where a linked poster's stack was clipped and the overlay scrolled.
 #### Scenario: A linked poster's full stack fits at the narrowest column
 - **WHEN** the gallery is viewed on a pointer device at the viewport width that
   produces the narrowest grid columns
-- **AND** a poster linked to Plex is hovered, showing all seven actions
+- **AND** a poster linked to Plex is hovered, showing all six actions
 - **THEN** every action is visible within the card without the overlay scrolling
 
 #### Scenario: An unlinked poster is unaffected
@@ -2278,9 +2335,10 @@ the page behind the sheet is pinned and cannot be scrolled: the position the pag
 is released to when the sheet closes SHALL be the top of the new view, not the
 offset the reader held in the view they left.
 
-The action SHALL NOT add an eighth control to the stack. It takes the place of
-Copy URL, leaving seven controls for a poster linked to Plex and five otherwise,
-so the sizing fixed by "Poster cards fit their full action stack" is unchanged.
+The action SHALL NOT add a control to the stack beyond the one it replaced. It
+takes the place of Copy URL, leaving six controls for a poster linked to Plex
+(which does not offer Delete) and five otherwise, so the sizing fixed by "Poster
+cards fit their full action stack" is unchanged.
 
 #### Scenario: Related posters from a TV season
 - **WHEN** a user activates Related posters on the poster for "Breaking Bad -
@@ -2374,7 +2432,7 @@ so the sizing fixed by "Poster cards fit their full action stack" is unchanged.
 
 #### Scenario: The stack does not grow
 - **WHEN** a poster linked to Plex is hovered on a pointer device
-- **THEN** seven action controls are shown, Related posters among them
+- **THEN** six action controls are shown, Related posters among them
 - **AND** the grid's column width is unchanged from before this action existed
 
 #### Scenario: Both surfaces show the same control
@@ -2789,4 +2847,3 @@ a disconnection; the actions it enables do not.
 - **WHEN** the same poster's Plex record holds a title, a year, a set, and an
   "added at" timestamp
 - **THEN** each is used in place of the fallback it replaces
-

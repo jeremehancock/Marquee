@@ -12,7 +12,7 @@ Detail lives elsewhere — this file is only what's expensive to get wrong:
 | Live Plex round-trip validation | [docs/testing.md](docs/testing.md) |
 | Every seeded variable, its default, and what supersedes it | [docs/configuration.md](docs/configuration.md) |
 | Project context + the capability map | `openspec/config.yaml` |
-| The release state machine and its guardrails | `.claude/commands/ship.md` |
+| The release state machine and its guardrails | `.claude/commands/shipit.md` |
 
 ## Workflow: spec-driven, not test-driven
 
@@ -20,7 +20,7 @@ Every capability is defined by an OpenSpec spec **before** it is built. Don't
 start writing code from a bare description.
 
 ```
-/openspec-explore → /openspec-propose → (you review) → /openspec-apply-change → /ship → /openspec-archive-change
+/openspec-explore → /openspec-propose → (you review) → /openspec-apply-change → /shipit → /openspec-archive-change
 ```
 
 - A change MUST target an existing capability from the map in
@@ -33,19 +33,19 @@ start writing code from a bare description.
 - Tests are written alongside the implementation and verified at the end of a
   change, not first. Implementation tasks precede their test tasks.
 
-## `/ship` owns everything after `/openspec-apply-change`
+## `/shipit` owns everything after `/openspec-apply-change`
 
 Commit, push, VERSION bump, archive, PR, resync. **Use it — don't hand-roll
 those steps.** It detects the current state and does the next right thing, so
 it's safe to run at any point and again later. Running the steps manually
 bypasses its guardrails, which is the main way this project gets broken.
 
-`/ship` does not write code — if tasks are incomplete it stops and sends you
+`/shipit` does not write code — if tasks are incomplete it stops and sends you
 back to `/openspec-apply-change`. It never merges a PR, and never bumps `VERSION` without
 asking. `ship.md` is the authority on all of that; don't second-guess it from
 here.
 
-Two rules that hold **even when you aren't running `/ship`**:
+Two rules that hold **even when you aren't running `/shipit`**:
 
 - **Never archive before the user has validated the `:dev` image.** Archiving
   rewrites `openspec/specs/`, the source of truth.
@@ -77,7 +77,7 @@ are merged on GitHub, so the local `main` ref is usually stale (use
 
 `VERSION` is load-bearing: it drives the pinned image tag, the git tag, and the
 GitHub Release that powers the in-app update notice. Don't edit it outside
-`/ship`.
+`/shipit`.
 
 ## Code conventions
 

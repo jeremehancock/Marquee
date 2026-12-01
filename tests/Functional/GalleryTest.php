@@ -1064,10 +1064,11 @@ final class GalleryTest extends AppTestCase
 
     /**
      * The card's height is a fixed ratio of the grid's column width, and the
-     * minimum column width is sized for the tallest possible stack — the seven
-     * actions of a poster linked to Plex. Related posters took the place of Copy
-     * URL rather than being added beside it, so that count is unchanged and the
-     * grid does not have to widen (and show fewer posters per row).
+     * minimum column width is sized for the tallest possible stack, the actions
+     * of a poster linked to Plex. That was seven; it is six now that a linked
+     * poster offers no Delete, and the grid was kept rather than narrowed.
+     * Related posters took the place of Copy URL rather than being added beside
+     * it, so the grid never had to widen (and show fewer posters per row).
      *
      * The label is the same length as the longest one already there ("Fetch from
      * Plex"), so nothing wraps that did not wrap before.
@@ -1095,9 +1096,9 @@ final class GalleryTest extends AppTestCase
         $actions = $this->cardActions((string) $this->get($app, '/library/movies')->getBody());
 
         self::assertSame(
-            7,
+            6,
             preg_match_all('/<span class="card__action-ico" aria-hidden="true">/', $actions),
-            'A poster linked to Plex shows seven actions — the count the grid is sized for.',
+            'A poster linked to Plex shows six actions, within the seven the grid is sized for.',
         );
         self::assertStringContainsString('<span class="card__action-label">Related posters</span>', $actions);
         self::assertSame(
@@ -1232,12 +1233,14 @@ final class GalleryTest extends AppTestCase
      * re-sending stores nothing and touches nothing; deleting changes which
      * posters exist, so it takes the full re-render that the absence of a marker
      * selects. Getting these wrong is invisible until someone loses their scroll
-     * position, so each is asserted.
+     * position, so each is asserted. Delete is offered only on an unlinked
+     * poster, so one sits beside the linked one.
      */
     public function testPosterFormsDeclareHowMuchOfTheGridTheyInvalidate(): void
     {
         $dataDir = $this->makeTempDir();
         $this->writePoster('Solaris.png');
+        $this->writePoster('Stalker.png');
 
         $repo = new PlexItemRepository(new Database($dataDir . '/marquee.sqlite'));
         $repo->upsert(new PlexItemRecord(
@@ -1296,6 +1299,9 @@ final class GalleryTest extends AppTestCase
         $dataDir = $this->makeTempDir();
         $this->writePoster('Solaris.png');
         $this->mapPoster($dataDir, 'Solaris.png', 'Solaris', 1972);
+        // Delete is offered only on an unlinked poster, so its wording is read
+        // from one placed beside the linked poster.
+        $this->writePoster('Stalker.png');
 
         $app = $this->makeSignedInApp([
             'POSTERS_DIR' => $this->postersDir,
@@ -1325,9 +1331,10 @@ final class GalleryTest extends AppTestCase
             $body,
         );
 
-        // Three confirmed actions on the card, and no two of them worded alike:
-        // that is the whole point of confirming a pair of adjacent, opposite
-        // actions next to a destructive one.
+        // Three confirmed actions across the two cards (send and fetch on the
+        // linked one, delete on the unlinked one), and no two worded alike: that
+        // is the whole point of confirming a pair of adjacent, opposite actions
+        // next to a destructive one.
         $messages = $this->confirmMessages($body);
         self::assertCount(3, $messages, 'send, fetch and delete each confirm');
         self::assertSame($messages, array_values(array_unique($messages)));
@@ -1646,9 +1653,10 @@ final class GalleryTest extends AppTestCase
     }
 
     /**
-     * Every surface that names the poster takes the caption's text — including the
-     * alt attribute and the delete confirmation, which used to show the raw
-     * filename-derived title with its library token.
+     * Every surface that names the poster takes the caption's text, including the
+     * alt attribute. A linked poster offers no Delete, so the delete confirmation
+     * is read from an unlinked poster, where the caption is the filename-derived
+     * title.
      */
     public function testOneTitleFeedsEveryPlaceThePosterIsNamed(): void
     {
@@ -1657,8 +1665,54 @@ final class GalleryTest extends AppTestCase
         self::assertStringContainsString('data-title="Louis and the Nazis (2003)"', $body);
         self::assertStringContainsString('data-tooltip="Louis and the Nazis (2003)"', $body);
         self::assertStringContainsString('alt="Louis and the Nazis (2003)"', $body);
-        self::assertStringContainsString('Permanently delete “Louis and the Nazis (2003)”', $body);
+        self::assertStringNotContainsString('Permanently delete', $body);
         self::assertStringNotContainsString('data-sheet-title', $body);
+
+        $this->writePoster('Stalker.png');
+        $unlinked = (string) $this->get($this->app(), '/library/movies')->getBody();
+        self::assertStringContainsString('alt="Stalker"', $unlinked);
+        self::assertStringContainsString('Permanently delete “Stalker”', $unlinked);
+    }
+
+    /**
+     * A linked poster would be downloaded again by the next import, so it is not
+     * offered Delete. Gated on the mapping alone: a Plex connection that is down
+     * does not make the delete last any longer. The touch tray clones this same
+     * markup, so asserting the card covers both widths.
+     *
+     * @param array<string, string> $env
+     */
+    #[DataProvider('plexStates')]
+    public function testDeleteIsOfferedOnlyOnUnlinkedPosters(array $env, bool $galleryShown): void
+    {
+        $dataDir = $this->makeTempDir();
+        $this->writePoster('Solaris.png');
+        $this->mapPoster($dataDir, 'Solaris.png', 'Solaris', 1972);
+        $this->writePoster('Stalker.png');
+        $app = $this->makeSignedInApp(array_merge(
+            ['POSTERS_DIR' => $this->postersDir, 'DATA_DIR' => $dataDir],
+            $env,
+        ));
+
+        $response = $this->get($app, '/library/movies');
+        if (!$galleryShown) {
+            // Without Plex the gallery hands over to the connection screen, so
+            // there is no card to inspect; the server-side refusal
+            // (testDeleteRefusesALinkedPoster) is what covers that state.
+            self::assertSame(302, $response->getStatusCode());
+            $this->removeDir($dataDir);
+
+            return;
+        }
+        $body = (string) $response->getBody();
+
+        self::assertSame(1, substr_count($body, 'action="/library/movies/delete"'));
+        self::assertMatchesRegularExpression(
+            '#action="/library/movies/delete"[^>]*>\s*<input[^>]*>\s*<input type="hidden" name="filename" value="Stalker.png">#',
+            $body,
+        );
+
+        $this->removeDir($dataDir);
     }
 
     /**
@@ -1891,5 +1945,51 @@ final class GalleryTest extends AppTestCase
 
         self::assertSame(302, $response->getStatusCode());
         self::assertFileDoesNotExist($this->postersDir . '/movies/Gone.png');
+    }
+
+    /**
+     * A linked poster would be downloaded again by the next import, so the
+     * endpoint refuses it even when asked directly, and says why. Plex being
+     * unconfigured does not unlock it: the poster still comes back once Plex is.
+     * Without Plex the gallery hands over to the connection screen, which shows
+     * no flash, so the explanation is read only where the gallery renders.
+     *
+     * @param array<string, string> $env
+     */
+    #[DataProvider('plexStates')]
+    public function testDeleteRefusesALinkedPoster(array $env, bool $galleryShown): void
+    {
+        $dataDir = $this->makeTempDir();
+        $this->writePoster('Solaris.png');
+        $this->mapPoster($dataDir, 'Solaris.png', 'Solaris', 1972);
+        $app = $this->makeSignedInApp(array_merge(
+            ['POSTERS_DIR' => $this->postersDir, 'DATA_DIR' => $dataDir],
+            $env,
+        ));
+
+        $response = $this->postForm($app, '/library/movies/delete', ['filename' => 'Solaris.png']);
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertFileExists($this->postersDir . '/movies/Solaris.png');
+        $repo = new PlexItemRepository(new Database($dataDir . '/marquee.sqlite'));
+        self::assertNotNull($repo->findByFilename('movies', 'Solaris.png'));
+
+        if ($galleryShown) {
+            $body = (string) $this->get($app, $response->getHeaderLine('Location'))->getBody();
+            self::assertStringContainsString('That poster is linked to Plex, so the next import would bring it back.', $body);
+        }
+
+        $this->removeDir($dataDir);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, bool}>
+     */
+    public static function plexStates(): array
+    {
+        return [
+            'Plex configured' => [[], true],
+            'Plex not configured' => [['PLEX_SERVER_URL' => ''], false],
+        ];
     }
 }
