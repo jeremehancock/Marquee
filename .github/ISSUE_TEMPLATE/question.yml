@@ -1,0 +1,27 @@
+name: I have a question
+description: How something works, whether Marquee can do something, or help setting it up.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [FAQ](https://github.com/jeremehancock/Marquee#faq) may already answer it. If something is broken
+        rather than unclear, the "Something isn't working" form asks for the details that help fix it.
+
+        **Never paste your Plex token or attach `plex-connection.json`.**
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you're trying to do
+      description: The bigger goal behind the question, if there is one. It often leads to a better answer.
+  - type: input
+    id: version
+    attributes:
+      label: Marquee version
+      description: Shown beside the Marquee link at the bottom of the page, or of the menu on a phone, for example v2.16.1.

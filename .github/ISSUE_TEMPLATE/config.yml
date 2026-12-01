@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: FAQ and common problems
+    url: https://github.com/jeremehancock/Marquee#faq
+    about: Backups, orphans, starting over, poor Find Posters results, and other common questions, answered in the README.
