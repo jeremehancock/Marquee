@@ -10,7 +10,7 @@ pick. Two sources, reached from their own tabs in the change-poster dialog:
   and nothing to get wrong. It is the only way to reach a poster the user
   applied in the past and no longer has, because Plex keeps every poster ever
   uploaded to an item and never prunes them.
-- **Find Posters** — the posteria.app API, a hosted service that aggregates
+- **Find Posters** — the tvtime.dev API, a hosted service that aggregates
   candidates from TMDB, fanart.tv, and TheTVDB. It resolves a *title* to a work,
   so it can fail at that step in ways a rating key cannot.
 
@@ -186,7 +186,7 @@ a dismissal never discards what the user supplied on another tab.
   preview
 
 ### Requirement: The poster search service is named to users
-The product documentation SHALL identify posteria.app as the hosted poster
+The product documentation SHALL identify tvtime.dev as the hosted poster
 search service that backs Find Posters, as a general statement only — it SHALL
 NOT document the service's endpoints, request or response formats, or internal
 behavior, and it SHALL NOT elaborate on running or self-hosting the service.
@@ -200,7 +200,7 @@ the variable as a knob invites configuration that is not supported.
 
 #### Scenario: README names the service
 - **WHEN** a reader reviews the README's description of Find Posters
-- **THEN** posteria.app is named as the service the search runs against
+- **THEN** tvtime.dev is named as the service the search runs against
 
 #### Scenario: No implementation detail is published
 - **WHEN** the documentation describes the poster search service

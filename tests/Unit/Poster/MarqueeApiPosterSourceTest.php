@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Poster;
 
 use App\Plex\PlexMediaType;
-use App\Poster\Source\PosteriaApiPosterSource;
+use App\Poster\Source\MarqueeApiPosterSource;
 use App\Poster\Source\PosterQuery;
 use App\Poster\Source\PosterSearchOutcome;
 use GuzzleHttp\Client;
@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\NullLogger;
 
-final class PosteriaApiPosterSourceTest extends TestCase
+final class MarqueeApiPosterSourceTest extends TestCase
 {
     /** @var list<RequestInterface> every request the source actually sent */
     private array $sent = [];
@@ -27,7 +27,7 @@ final class PosteriaApiPosterSourceTest extends TestCase
     /**
      * @param list<Response|ConnectException> $responses
      */
-    private function source(array $responses): PosteriaApiPosterSource
+    private function source(array $responses): MarqueeApiPosterSource
     {
         $this->sent = [];
         $stack = HandlerStack::create(new MockHandler($responses));
@@ -42,9 +42,9 @@ final class PosteriaApiPosterSourceTest extends TestCase
             };
         });
 
-        return new PosteriaApiPosterSource(
+        return new MarqueeApiPosterSource(
             new Client(['handler' => $stack]),
-            'https://posteria.app',
+            'https://tvtime.dev',
             '1.2.3',
             new NullLogger(),
         );
@@ -103,7 +103,7 @@ final class PosteriaApiPosterSourceTest extends TestCase
         $source = $this->source([$this->ok([['url' => 'https://img/a.jpg']])]);
         $source->find(new PosterQuery('The Matrix', PlexMediaType::Movie, year: 1999));
 
-        self::assertStringStartsWith('https://posteria.app/marquee/api/v2/posters?', $this->sentUri());
+        self::assertStringStartsWith('https://tvtime.dev/marquee/api/v2/posters?', $this->sentUri());
         self::assertSame(
             ['q' => 'The Matrix', 'type' => 'movie', 'year' => '1999'],
             $this->sentQuery(),
@@ -116,7 +116,7 @@ final class PosteriaApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('The Matrix', PlexMediaType::Movie));
 
         self::assertCount(1, $this->sent, 'the server time round trip must be gone');
-        self::assertStringNotContainsString('time', $this->sentUri());
+        self::assertStringNotContainsString('/time', (string) parse_url($this->sentUri(), PHP_URL_PATH));
     }
 
     public function testSendsMarqueeClientInfoWithVersionAndNoApiKey(): void

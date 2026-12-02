@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Finds posters via the posteria.app Marquee API (TMDB / fanart.tv / TheTVDB /
+ * Finds posters via the tvtime.dev Marquee API (TMDB / fanart.tv / TheTVDB /
  * TVmaze).
  *
  * The endpoint resolves the query to a single work and returns only that work's
@@ -29,7 +29,7 @@ use Throwable;
  * subset a `page` at one point, which made presence and obligation the same
  * thing — they are not, and candidates() keeps them apart deliberately.
  */
-final class PosteriaApiPosterSource implements PosterSource
+final class MarqueeApiPosterSource implements PosterSource
 {
     /**
      * The endpoint, version included. **This constant is the only place the API
