@@ -16,7 +16,7 @@ context: |
     - Slim 4 (PSR-7 / PSR-15) for routing and middleware.
     - Twig for server-rendered templates; Alpine.js + ES modules for
       interactivity. No Node build step in the runtime image.
-    - Guzzle (PSR-18) for outbound HTTP (Plex, posteria.app API).
+    - Guzzle (PSR-18) for outbound HTTP (Plex, tvtime.dev API).
     - SQLite via PDO for metadata (library tracking, Plex id mapping, lock and
       import state). Poster image files live on disk under /config/posters.
     - Monolog for logging to /config/data.
@@ -44,11 +44,11 @@ context: |
     - PHPStan max level and PHPUnit must pass in CI on every push.
 
   External dependency (not built here):
-    - posteria.app Marquee API — a hosted service (owned by the maintainer) that
+    - tvtime.dev Marquee API — a hosted service (owned by the maintainer) that
       resolves a title to a single work and returns that work's poster
       candidates from TMDB / fanart.tv / TheTVDB / TVmaze, ranked best-first.
       Marquee calls it; it is not part of this repo. Marquee is on the v2
-      endpoint; the version lives in PosteriaApiPosterSource::PATH and nowhere
+      endpoint; the version lives in MarqueeApiPosterSource::PATH and nowhere
       else, so it is never stored and never migrated. TVmaze is television only
       and reports no data for movies and collections, which is not a failure.
       Posters carry a `page` (where they came from — nearly all have one) and,
@@ -73,7 +73,7 @@ context: |
     - poster-editing      (change in place, re-send, fetch, download)
     - poster-sources      (candidate posters to change to: Plex Posters, the
                            artwork the connected server already holds for an
-                           item; and Find Posters via posteria.app:
+                           item; and Find Posters via tvtime.dev:
                            TMDB/fanart.tv/TheTVDB/TVmaze, plus a candidate's
                            source page and the separate marking that says its
                            licence requires that link be shown)

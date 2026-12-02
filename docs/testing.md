@@ -269,13 +269,13 @@ be somewhere the poster is shown.**
 
 **An `Other` section is the finding worth reporting.** It means the poster
 source returned a `source` slug this build does not recognise, which is the
-designed-for outcome of posteria.app adding a provider: the posters still work,
+designed-for outcome of tvtime.dev adding a provider: the posters still work,
 but they sit under a vague heading instead of the service's own name. The fix is
 one case added to `App\Poster\Source\PosterProvider` — no client change.
 
 **TVDB depends on service-side configuration.** The **TVDB** section is TheTVDB
 — shortened because headings are uppercased and "THETVDB" is unreadable. It only
-appears when `TVDB_API_KEY` is set on posteria.app; without it the service
+appears when `TVDB_API_KEY` is set on tvtime.dev; without it the service
 reports that provider as `skipped` and simply returns fewer candidates. An absent
 TVDB section is not, on its own, a Marquee bug. **TVmaze** is not shortened, and
 the contrast is deliberate: "TVMAZE" is still one readable word uppercased.
