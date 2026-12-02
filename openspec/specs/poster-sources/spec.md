@@ -17,7 +17,9 @@ pick. Two sources, reached from their own tabs in the change-poster dialog:
 The poster search service is an external dependency, not part of this
 repository. Both sources are best-effort: when either is unreachable or returns
 nothing, the user's poster is left exactly as it was.
+
 ## Requirements
+
 ### Requirement: Find posters for a media item
 The system SHALL let a user search for candidate posters for a specific media
 item through the configured poster source, using facts recorded for that item at
@@ -186,7 +188,7 @@ a dismissal never discards what the user supplied on another tab.
   preview
 
 ### Requirement: The poster search service is named to users
-The product documentation SHALL identify posteria.app as the hosted poster
+The product documentation SHALL identify tvtime.dev as the hosted poster
 search service that backs Find Posters, as a general statement only — it SHALL
 NOT document the service's endpoints, request or response formats, or internal
 behavior, and it SHALL NOT elaborate on running or self-hosting the service.
@@ -200,7 +202,7 @@ the variable as a knob invites configuration that is not supported.
 
 #### Scenario: README names the service
 - **WHEN** a reader reviews the README's description of Find Posters
-- **THEN** posteria.app is named as the service the search runs against
+- **THEN** tvtime.dev is named as the service the search runs against
 
 #### Scenario: No implementation detail is published
 - **WHEN** the documentation describes the poster search service
@@ -1253,4 +1255,3 @@ and not yet answered.
 - **WHEN** a user opens the Plex Posters tab for a poster with no linked Plex
   item
 - **THEN** the user's existing poster is unchanged
-
