@@ -36,6 +36,15 @@ SHA). That single build drives a single publish, and publishes for a branch
 skipped or cancelled build. You can still run the publish workflow by hand from
 the Actions tab, which deliberately skips the CI gate.
 
+**Check that the publish actually ran.** The publish is a separate workflow that
+GitHub starts when CI finishes, and during a GitHub Actions incident it can start
+many minutes late or not at all, with no failed run to show for it (this happened
+twice on 2026-12-02). So after a push to `dev` or a merge to `main`, confirm a
+`Publish` run appeared and finished, and that the Docker Hub tag moved. If none
+starts within a few minutes of a green CI, run the workflow by hand on that
+branch: on `main` with a new `VERSION` that does the full release. `/shipit` does
+all of this for you.
+
 **A weekly check watches the PHP in `:latest`.** The `php-currency` workflow
 (`.github/workflows/php-currency.yml`) runs every Monday and fails when the
 published `:latest` image runs an older PHP patch than php.net's newest for its
@@ -425,12 +434,15 @@ and, in **one** run:
 - pushes `bozodev/marquee:1.1.0`,
 - creates the `v1.1.0` git tag and a GitHub Release (auto-generated notes).
 
-Nothing else to do — no manual tag, no second build.
+No manual tag and no second build, but do confirm that run really started and
+finished (see "Check that the publish actually ran" above) before moving on.
 
 ### Step 4 — Keep `dev` in sync
 
-After the merge, fast-forward `dev` so it doesn't drift behind `main` (the merge
-commit and the auto-created tag live on `main`):
+Once `main`'s publish has finished (`:latest` and, for a release, the GitHub
+Release), fast-forward `dev` so it doesn't drift behind `main` (the merge commit
+and the auto-created tag live on `main`). Don't push `dev` while `main`'s publish
+is still pending: that is what stopped the v2.16.2 release from publishing.
 
 ```bash
 git checkout dev && git fetch origin && git merge --ff-only origin/main && git push
@@ -530,7 +542,7 @@ openspec archive <change>
 git checkout dev && git pull
 echo "1.1.0" > VERSION && git commit -am "Release 1.1.0" && git push
 #   2. merge dev → main (PR)  → :latest + :1.1.0 + tag v1.1.0 + GitHub Release
-#   3. resync dev  (origin/main, not main — the local ref is stale)
+#   3. once main's publish has finished, resync dev  (origin/main, not main: the local ref is stale)
 git checkout dev && git fetch origin && git merge --ff-only origin/main && git push
 ```
 
