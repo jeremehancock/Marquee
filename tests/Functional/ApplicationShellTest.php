@@ -1155,6 +1155,43 @@ final class ApplicationShellTest extends AppTestCase
         );
     }
 
+    public function testHeaderBrandMarkRingFollowsTheLogoSquaresCorners(): void
+    {
+        // The ring is a box-shadow, and a box-shadow follows border-radius, not
+        // the SVG's drawn corner. So the radius is derived here from logo.svg's
+        // square: a hard-coded figure would keep passing while the two drifted.
+        $asset = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/assets/logo.svg');
+        preg_match('#<rect\b[^>]*>#', $asset, $square);
+        preg_match('#\bwidth="([\d.]+)"#', $square[0] ?? '', $width);
+        preg_match('#\brx="([\d.]+)"#', $square[0] ?? '', $rx);
+        self::assertNotEmpty($width, 'logo.svg must open with its square, which declares a width.');
+        self::assertNotEmpty($rx, 'logo.svg\'s square must declare a corner radius (rx).');
+
+        $expected = (float) ($rx[1] ?? 0) / (float) ($width[1] ?? 1) * 100;
+
+        $css = (string) file_get_contents(\dirname(__DIR__, 2) . '/public/assets/app.css');
+        $css = (string) preg_replace('#/\*.*?\*/#s', '', $css);
+        preg_match('/^\.brand__logo\s*\{([^{}]*)\}/m', $css, $rule);
+        $declarations = $rule[1] ?? '';
+        self::assertNotSame('', $declarations, 'Expected a .brand__logo rule in app.css.');
+
+        preg_match('/border-radius:\s*([\d.]+)%/', $declarations, $radius);
+        self::assertNotEmpty($radius, '.brand__logo must state its border-radius as a percentage.');
+        self::assertEqualsWithDelta(
+            $expected,
+            (float) ($radius[1] ?? 0),
+            0.01,
+            'The header ring\'s corner must match logo.svg\'s square (rx / width), '
+            . 'or it pulls away from the drawn corners.',
+        );
+
+        self::assertMatchesRegularExpression(
+            '/box-shadow:\s*0 0 0 1px rgba\(255, 255, 255, [\d.]+\)/',
+            $declarations,
+            'The header brand mark must carry the family\'s 1px light ring.',
+        );
+    }
+
     /**
      * Every shape-defining attribute of an SVG's <rect>/<path> elements, in
      * document order. Ignores the wrapper element, so the asset's <svg> root and
