@@ -250,10 +250,12 @@ final class DesignTokenContractTest extends TestCase
 
             // Circles are not on a corner scale, and the focus ring below rounds a
             // run of text rather than a surface — the scale's smallest step would
-            // bow it visibly.
+            // bow it visibly. 18.75% is the header brand mark's: its ring has to
+            // trace the corner drawn in logo.svg (rx 12 of 64), not a step of the
+            // scale, and ApplicationShellTest derives that figure from the asset.
             self::assertContains(
                 $value,
-                ['50%', '2px'],
+                ['50%', '2px', '18.75%'],
                 sprintf('"%s" declares a hand-written radius.', implode(', ', $selectors)),
             );
         }

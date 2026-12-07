@@ -278,11 +278,22 @@ body {
     text-decoration: none;
 }
 
+/* The mark's square is --bg, the page's own colour, so on its own it has no
+   edge. The 1px ring is the border every logo in the project family wears (the
+   CLIX site's value), and the lift under it is --elev-2, this stylesheet's own
+   step for the same 6px-down, 16px-soft shadow the family uses.
+
+   The radius is NOT the family's 22%. box-shadow follows border-radius, so it
+   has to equal the square's own drawn corner, rx 12 on a 64-unit square, or the
+   ring cuts inside the corners or floats off them. ApplicationShellTest derives
+   the figure from logo.svg, so a new corner there fails until this follows. */
 .brand__logo {
     display: block;
     width: 36px;
     height: 36px;
     flex: 0 0 auto;
+    border-radius: 18.75%;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), var(--elev-2);
 }
 
 .topbar a {
