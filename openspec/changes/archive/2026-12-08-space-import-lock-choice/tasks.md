@@ -7,7 +7,7 @@
 
 ## 2. Check on :dev
 
-- [ ] 2.1 On the `:dev` image, look at the import page on desktop and in the phone tray, and confirm the re-download option no longer reads as part of the lock section
+- [x] 2.1 On the `:dev` image, look at the import page on desktop and in the phone tray, and confirm the re-download option no longer reads as part of the lock section Confirmed by Jereme 2026-12-08 on desktop and the phone tray
 
 ## Workflow follow-up
 
