@@ -7,7 +7,9 @@ environment that carries an upgrading install's compose file across, the
 resolution of stored values into the typed configuration objects at bootstrap,
 the settings screen that writes to the store, and the reporting of environment
 variables that are still set but no longer obeyed.
+
 ## Requirements
+
 ### Requirement: Configuration is persisted in a settings store
 The system SHALL persist configuration to a settings store on the persistent
 volume, held separately from the Plex connection store and from the SQLite
@@ -428,7 +430,8 @@ nothing to replace and no condition under which the field should appear.
 
 ### Requirement: Auto-import is configured on the settings screen
 The system SHALL offer auto-import on the settings screen: whether it is enabled,
-which media types it imports, and how often it runs.
+which media types it imports, how often it runs, and whether it locks the posters
+it imports in Plex.
 
 The controls SHALL take effect without restarting or recreating the container,
 like every other setting on the screen. They differ in one way that SHALL be
@@ -439,6 +442,12 @@ anything reads them.
 The interval SHALL be offered as the same set of choices the container's schedule
 used to encode, so that an install upgrading into this screen finds the schedule
 it already had.
+
+The lock setting SHALL be off by default. Where it is offered, the screen SHALL
+state that it locks only posters a scheduled run downloads, that it does not lock
+posters imported earlier, that turning it off unlocks nothing, and how to unlock
+posters: an import with Unlock chosen, which also unlocks posters applied through
+Marquee.
 
 #### Scenario: Auto-import is enabled from the browser
 - **WHEN** a user enables auto-import and saves
@@ -457,6 +466,26 @@ it already had.
 - **WHEN** a user saves an auto-import setting
 - **THEN** the screen describes it as taking effect on the next scheduled run
   rather than on the next page load
+
+#### Scenario: The lock setting is off on a new install
+- **WHEN** an install starts with no stored settings and no seeding variable for
+  the lock setting
+- **THEN** the lock setting is off and scheduled imports write nothing to Plex
+
+#### Scenario: The lock setting is turned on from the browser
+- **WHEN** a user turns on the lock setting and saves
+- **THEN** the next scheduled run locks the posters it downloads, without the
+  container being restarted
+
+#### Scenario: The screen says what the lock setting does not cover
+- **WHEN** a user views the lock setting on the settings screen
+- **THEN** the screen states that it does not lock posters imported earlier and
+  that turning it off unlocks nothing
+
+#### Scenario: The screen says how to unlock
+- **WHEN** a user views the lock setting on the settings screen
+- **THEN** the screen states that an import with Unlock chosen unlocks posters,
+  and that it also unlocks posters applied through Marquee
 
 ### Requirement: The Plex server address stays in the environment
 The system SHALL read the Plex server address from `PLEX_SERVER_URL` in the
@@ -583,4 +612,3 @@ auto-import applies from the next scheduled check rather than immediately.
 - **WHEN** documentation describes when a saved setting takes effect
 - **THEN** auto-import is called out as applying from the next scheduled check,
   separately from settings that apply to subsequent requests
-
