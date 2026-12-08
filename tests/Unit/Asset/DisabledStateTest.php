@@ -488,4 +488,28 @@ final class DisabledStateTest extends TestCase
             'x-show="type" offered the option a step early, while no import could run.'
         );
     }
+
+    /**
+     * The lock radios are unbound like `force`, so they owe the same guarantee:
+     * a hidden Lock still submits, and only sharing the Import action's own
+     * condition keeps it from applying out of sight.
+     */
+    public function testTheLockChoiceSharesTheImportActionsCondition(): void
+    {
+        $source = $this->template('plex.html.twig');
+
+        $start = strpos($source, '<legend>Plex poster lock</legend>');
+        self::assertNotFalse($start, 'The import screen must offer the poster lock choice.');
+        $open = strrpos(substr($source, 0, $start), '<fieldset');
+        self::assertNotFalse($open);
+        $tag = substr($source, $open, (int) strpos($source, '>', $open) - $open);
+
+        self::assertStringContainsString('x-show="ready"', $tag, 'The lock choice must appear exactly when an import can be started.');
+
+        foreach (['leave', 'lock', 'unlock'] as $value) {
+            self::assertStringContainsString('name="lock" value="' . $value . '"', $source);
+        }
+        self::assertStringContainsString('name="lock" value="leave" checked', $source, 'Leave as is must be the default.');
+        self::assertSame(1, substr_count($source, ' checked>'), 'Only Leave as is may start selected.');
+    }
 }

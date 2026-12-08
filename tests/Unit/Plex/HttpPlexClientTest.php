@@ -596,6 +596,18 @@ final class HttpPlexClientTest extends TestCase
         self::assertStringContainsString('thumb.locked=1', $request->getUri()->getQuery());
     }
 
+    public function testUnlockPosterClearsLockFlag(): void
+    {
+        $mock = new MockHandler([new Response(200), new Response(200), new Response(200)]);
+        $this->recordingClient($mock)->unlockPoster('10');
+
+        $request = $this->lastRequest($mock);
+        self::assertSame('PUT', $request->getMethod());
+        self::assertSame('/library/metadata/10', $request->getUri()->getPath());
+        self::assertStringContainsString('thumb.locked=0', $request->getUri()->getQuery());
+        self::assertStringNotContainsString('thumb.locked=1', $request->getUri()->getQuery());
+    }
+
     public function testRemoveOverlayLabelPutsLabelEdit(): void
     {
         $mock = new MockHandler([new Response(200), new Response(200), new Response(200)]);

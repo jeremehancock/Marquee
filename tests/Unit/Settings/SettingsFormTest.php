@@ -288,4 +288,21 @@ final class SettingsFormTest extends TestCase
         self::assertTrue($submission->isValid());
         self::assertArrayNotHasKey('plex_server_url', $submission->settings);
     }
+
+    public function testTheAutoImportLockLoadsAndSaves(): void
+    {
+        $form = new SettingsForm($this->store());
+        self::assertFalse($form->values()[SettingsForm::FIELD_AUTO_IMPORT_LOCK], 'off until someone turns it on');
+
+        $on = $form->submit($this->submission([SettingsForm::FIELD_AUTO_IMPORT_LOCK => 'on']), []);
+        self::assertTrue($on->isValid());
+        self::assertTrue($on->settings[SettingKey::AutoImportLock->value]);
+
+        // An unchecked box submits nothing, so absent means off.
+        $off = $form->submit($this->submission(), []);
+        self::assertFalse($off->settings[SettingKey::AutoImportLock->value]);
+
+        $this->store()->set(SettingKey::AutoImportLock, true);
+        self::assertTrue((new SettingsForm($this->store()))->values()[SettingsForm::FIELD_AUTO_IMPORT_LOCK]);
+    }
 }

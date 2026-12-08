@@ -412,6 +412,11 @@ final class HttpPlexClient implements PlexClient, PlexPosterWriter
         $this->write('PUT', sprintf('/library/metadata/%s?thumb.locked=1', rawurlencode($ratingKey)));
     }
 
+    public function unlockPoster(string $ratingKey): void
+    {
+        $this->write('PUT', sprintf('/library/metadata/%s?thumb.locked=0', rawurlencode($ratingKey)));
+    }
+
     public function removeOverlayLabel(string $sectionKey, int $plexType, string $ratingKey): void
     {
         $query = http_build_query([

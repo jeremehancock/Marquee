@@ -22,6 +22,7 @@ use App\Plex\Connection\PlexConnectionStatus;
 use App\Plex\Connection\PlexConnectionStore;
 use App\Plex\Connection\PlexPinClient;
 use App\Plex\HttpPlexClient;
+use App\Plex\Import\ImportService;
 use App\Plex\PlexClient;
 use App\Plex\PlexPosterWriter;
 use App\Plex\SignedImagePath;
@@ -149,6 +150,14 @@ function buildContainer(array $overrides = []): Container
         ): HttpPlexClient => new HttpPlexClient($http, $plex, $exclusions),
         PlexClient::class => \DI\get(HttpPlexClient::class),
         PlexPosterWriter::class => \DI\get(HttpPlexClient::class),
+        // Named explicitly because autowiring skips optional constructor
+        // parameters: left to it, the import ran with no logger (so its warnings
+        // were never written) and no writer (so it could not lock posters).
+        // Both stay optional in the constructor only for the many direct
+        // constructions in tests.
+        ImportService::class => \DI\autowire()
+            ->constructorParameter('logger', \DI\get(LoggerInterface::class))
+            ->constructorParameter('writer', \DI\get(PlexPosterWriter::class)),
         // The wall's now-playing poster tokens are signed with a secret of the
         // application's own, generated once and kept in the connection store.
         // It deliberately does not reuse the Plex token: that token can now be

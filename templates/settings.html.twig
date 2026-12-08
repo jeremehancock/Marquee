@@ -89,6 +89,14 @@
             {% endset %}
             {{ form.checkbox_group('auto_import_types', 'What to import', auto_import_types,
                                    'With none of these selected, a scheduled run does nothing.') }}
+
+            {# Deliberately narrower than the import screen's Lock choice, which
+               covers every item in the chosen libraries: a scheduled run locks only
+               the posters it downloads. The hint names the two things people get
+               wrong (posters already imported, and turning it off), and must stay
+               in step with the README's "Locking posters in Plex" section. #}
+            {{ form.checkbox('auto_import_lock', 'Lock imported posters in Plex', values.auto_import_lock,
+                             'Each scheduled run locks the posters it downloads (new or changed), so a Plex metadata refresh cannot replace them. It does not lock posters imported earlier: to lock those, run an import with Lock chosen. Turning this off unlocks nothing.') }}
         </section>
 
         <section class="panel form-section">

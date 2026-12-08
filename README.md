@@ -51,6 +51,10 @@ same idea, cleaner code, built spec-first with [OpenSpec](https://github.com/Fis
     isn't linked to Plex; see the FAQ).
 - **Plex is the source of truth** — changing a poster uploads it to Plex and
   locks the artwork so Plex won't overwrite it.
+- **Lock what you already have**: lock the poster on every item in a library
+  during an import, without uploading anything, or let auto-import lock new
+  arrivals as they come in. Unlock is there too. The two work differently on
+  purpose; see [Locking posters in Plex](#locking-posters-in-plex).
 - **Efficient imports** — Marquee skips re-downloading posters that haven't
   changed in Plex (with an option to force a full refresh), reducing load on your
   Plex server.
@@ -241,7 +245,7 @@ visible straight away.
 | --- | --- |
 | Presentation | Site title, posters per page, default sort, whether leading articles are ignored when sorting, maximum upload size (in MB) |
 | Plex | Connect and request timeouts, whether Kometa's `Overlay` label is removed when a poster is sent |
-| Auto-import | Whether to import on a schedule, how often, and which types |
+| Auto-import | Whether to import on a schedule, how often, which types, and whether to lock the posters it imports in Plex |
 | Session | How long you stay signed in, in whole days |
 | Updates | Whether to check GitHub for a newer release |
 | Libraries | Which Plex libraries to exclude |
@@ -381,7 +385,9 @@ scheduled auto-import all carry on once you have signed in.
 1. **Import from Plex.** Choose what you want to import (Movies, TV Shows, TV
    Seasons, or Collections), pick the matching libraries, and run the import.
    Marquee pulls the current poster for each item and remembers which Plex item
-   it belongs to.
+   it belongs to. To stop Plex replacing those posters later, set **Plex poster
+   lock** to **Lock** before you import; see
+   [Locking posters in Plex](#locking-posters-in-plex).
 2. **Refine a poster.** Hover a poster (or tap it on mobile) to open its actions.
    Use **Change poster** to upload a file, paste a URL, or search **Find
    Posters**. Whichever you pick, you see it full screen and confirm before
@@ -392,6 +398,55 @@ scheduled auto-import all carry on once you have signed in.
    to pull the item's current Plex art back into Marquee.
 4. **Tidy up.** Open **Orphans** to remove posters whose media no longer exists
    in Plex, or **Poster Wall** for a full-screen slideshow.
+
+### Locking posters in Plex
+
+Plex can replace a poster when it refreshes an item's metadata. Locking the
+poster in Plex stops that. Posters you change in Marquee, or send with **Send to
+Plex**, are always locked. Imported posters are not, unless you ask.
+
+Locking changes only that setting in Plex. Nothing is uploaded, the poster Plex
+shows stays the same, and so does Marquee's copy.
+
+There are two ways to lock imported posters, and **they work differently on
+purpose**:
+
+| | **Import from Plex** (manual) | **Auto-import setting** |
+| --- | --- | --- |
+| Where | **Plex poster lock** on the import screen: Leave as is, Lock or Unlock | **Lock imported posters in Plex** under Settings, Auto-import |
+| What it locks | **Every** item in the libraries you picked, including posters that haven't changed | **Only** the posters a scheduled run downloaded: new items, and posters that changed in Plex |
+| When | Once, when you run that import | On every scheduled run while the setting is on |
+| Can it unlock? | Yes: choose **Unlock** | No. Turning the setting off stops new locks but unlocks nothing |
+
+**Why they differ.** A manual import is you asking for something right now, so it
+covers everything you picked. Auto-import runs on a timer, so it only touches
+what changed. That keeps a quiet run from sending Plex anything at all, and it
+means a poster you unlocked yourself in Plex stays unlocked until that poster
+actually changes.
+
+**Getting started.** Turning on the auto-import setting does **not** lock the
+posters you already have, because to a scheduled run they haven't changed. Run
+one manual import of your libraries with **Lock** chosen to cover them, then let
+auto-import handle new arrivals.
+
+**An example**, with the auto-import setting on:
+
+| Day | What happens | Result |
+| --- | --- | --- |
+| 1 | You import Movies by hand with **Lock** chosen | Every movie in the library is locked |
+| 2 | A new movie arrives and a scheduled run imports it | That movie is locked |
+| 5 | You unlock one movie's poster in Plex | It stays unlocked: auto-import leaves unchanged posters alone |
+| 9 | Plex gives that movie a new poster | The next scheduled run downloads it and locks it |
+
+**To undo**, run a manual import of the same libraries with **Unlock** chosen.
+Plex is then free to choose artwork for those items again. The import screen
+goes back to **Leave as is** each time, so a later import never locks or unlocks
+anything unless you choose it again.
+
+The import summary says how many posters were locked or unlocked, and how many
+Plex refused, if any. A refused lock doesn't stop the import or undo it, and an
+item that fails to import is never locked or unlocked, so Marquee never freezes a
+poster it doesn't have a copy of.
 
 ## Moving from Posteria
 
@@ -458,7 +513,10 @@ bumping the `VERSION` file and merging to `main`: that publishes both
 
 **Does Marquee change my Plex library?**
 Yes — when you change a poster (or use **Send to Plex**), Marquee uploads that
-image to the item in Plex and locks the artwork so Plex keeps it.
+image to the item in Plex and locks the artwork so Plex keeps it. It also locks
+or unlocks posters when you ask it to while importing, or when the auto-import
+lock setting is on; see [Locking posters in Plex](#locking-posters-in-plex). An
+ordinary import with neither changes nothing in Plex.
 
 **Is Marquee a backup of my Plex posters?**
 No. Marquee treats Plex as the source of truth: importing pulls the current
@@ -592,11 +650,12 @@ Switching that library to one of Plex's current agents fixes it from then on.
 
 Do that deliberately, though. Plex re-scans the library afterwards, and that
 re-scan can change artwork. Posters you've applied through Marquee are locked in
-Plex and stay as they are — but a poster Marquee only imported was never locked,
-so Plex can replace it, along with matches you'd corrected by hand. Marquee
-still has its copy: use **Send to Plex** to put a poster back, and do that
-before your next import, because importing pulls whatever artwork Plex has at
-that moment into Marquee.
+Plex and stay as they are, and so are imported posters you chose to lock (see
+[Locking posters in Plex](#locking-posters-in-plex)). Any other imported poster
+is unlocked, so Plex can replace it, along with matches you'd corrected by hand.
+Marquee still has its copy: use **Send to Plex** to put a poster back, and do
+that before your next import, because importing pulls whatever artwork Plex has
+at that moment into Marquee.
 
 If an import already overwrote Marquee's copy, check **Plex Posters** before
 giving up — the previous artwork is often still sitting on your server even

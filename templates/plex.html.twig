@@ -96,6 +96,39 @@
                 Re-download unchanged posters
             </label>
 
+            {# Shown on `ready` for exactly the reason the re-download box above is:
+               these radios are not owned by the form's component, so x-show hides
+               them without clearing them and a hidden Lock still submits. Keeping
+               the condition identical to the Import button's is what guarantees a
+               lock never applies out of sight. Radios rather than a checkbox plus an
+               unlock control, so one import can never be asked to do both.
+
+               Lock and Unlock cover every item in the chosen libraries, changed or
+               not. The auto-import setting deliberately covers only posters a
+               scheduled run downloads; the README's "Locking posters in Plex"
+               section explains the difference, and this hint must stay in step
+               with it. #}
+            <fieldset class="fieldset" x-show="ready" x-cloak>
+                <legend>Plex poster lock</legend>
+                <label class="check">
+                    <input type="radio" name="lock" value="leave" checked>
+                    Leave as is
+                </label>
+                <label class="check">
+                    <input type="radio" name="lock" value="lock">
+                    Lock
+                </label>
+                <label class="check">
+                    <input type="radio" name="lock" value="unlock">
+                    Unlock
+                </label>
+                <p class="check__hint">
+                    Lock stops a Plex metadata refresh from replacing the posters of
+                    every item in these libraries, changed or not. Unlock lets Plex
+                    choose again.
+                </p>
+            </fieldset>
+
             {# The condition was always right; until now nothing drew it. aria-disabled
                keeps the button reachable so a keyboard user is told it is unavailable
                instead of never meeting it — and because that also keeps it pressable,

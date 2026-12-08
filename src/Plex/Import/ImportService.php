@@ -11,8 +11,10 @@ use App\Plex\PlexClient;
 use App\Plex\PlexItem;
 use App\Plex\PlexLibrary;
 use App\Plex\PlexMediaType;
+use App\Plex\PlexPosterWriter;
 use App\Poster\PosterCategory;
 use App\Poster\PosterStorage;
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -30,6 +32,11 @@ final class ImportService
         // Nullable and last so the many direct constructions in tests keep
         // working. Autowiring supplies the real one.
         private readonly ?LoggerInterface $logger = null,
+        // Only needed when an import is asked to lock or unlock, which is why it
+        // can be absent: the same reason as the logger above. Autowiring
+        // supplies the real one, and import() refuses a lock request without it
+        // rather than quietly writing nothing.
+        private readonly ?PlexPosterWriter $writer = null,
     ) {
     }
 
@@ -37,9 +44,14 @@ final class ImportService
      * @param list<string>        $sectionKeys
      * @param list<PlexMediaType> $mediaTypes
      * @param bool                $force       re-download even when the poster is unchanged in Plex
+     * @param ImportLock          $lock        what to do to each item's poster lock in Plex
      */
-    public function import(array $sectionKeys, array $mediaTypes, bool $force = false): ImportResult
+    public function import(array $sectionKeys, array $mediaTypes, bool $force = false, ImportLock $lock = ImportLock::None): ImportResult
     {
+        if ($lock !== ImportLock::None && $this->writer === null) {
+            throw new LogicException('An import cannot lock or unlock posters without a Plex poster writer.');
+        }
+
         $result = new ImportResult();
 
         foreach ($this->plex->libraries() as $library) {
@@ -47,7 +59,7 @@ final class ImportService
                 continue;
             }
             $this->libraries->sync($library);
-            $this->importLibrary($library, $mediaTypes, $result, $force);
+            $this->importLibrary($library, $mediaTypes, $result, $force, $lock);
         }
 
         return $result;
@@ -56,7 +68,7 @@ final class ImportService
     /**
      * @param list<PlexMediaType> $mediaTypes
      */
-    private function importLibrary(PlexLibrary $library, array $mediaTypes, ImportResult $result, bool $force): void
+    private function importLibrary(PlexLibrary $library, array $mediaTypes, ImportResult $result, bool $force, ImportLock $lock): void
     {
         $wants = static fn (PlexMediaType $type): bool => in_array($type, $mediaTypes, true);
 
@@ -65,7 +77,7 @@ final class ImportService
             // is a property of the collections, not of any one film.
             $collectionsOf = $this->collectionMembership($library);
             foreach ($this->plex->items($library) as $movie) {
-                $this->importItem($movie, $result, $force, $collectionsOf->setsFor($movie->ratingKey));
+                $this->importItem($movie, $result, $force, $lock, $collectionsOf->setsFor($movie->ratingKey));
             }
         }
 
@@ -73,7 +85,7 @@ final class ImportService
             foreach ($this->plex->items($library) as $show) {
                 if ($wants(PlexMediaType::Show)) {
                     // A show is its own set, so its seasons and it agree.
-                    $this->importItem($show, $result, $force, [$show->ratingKey]);
+                    $this->importItem($show, $result, $force, $lock, [$show->ratingKey]);
                 }
                 if ($wants(PlexMediaType::Season)) {
                     // The show names the set its seasons point at, so its own
@@ -87,7 +99,7 @@ final class ImportService
                     // request.
                     $this->items->rememberSetName($show->ratingKey, $show->title);
                     foreach ($this->plex->seasons($show) as $season) {
-                        $this->importItem($season, $result, $force, [$show->ratingKey]);
+                        $this->importItem($season, $result, $force, $lock, [$show->ratingKey]);
                     }
                 }
             }
@@ -97,7 +109,7 @@ final class ImportService
             foreach ($this->plex->collections($library) as $collection) {
                 // As with a show: the collection is its own set, which is the
                 // same key its films record below.
-                $this->importItem($collection, $result, $force, [$collection->ratingKey]);
+                $this->importItem($collection, $result, $force, $lock, [$collection->ratingKey]);
             }
         }
     }
@@ -182,7 +194,7 @@ final class ImportService
      *        when nothing could be concluded and whatever is recorded should
      *        stand. An empty list is an answer — "in no set" — and removes one.
      */
-    private function importItem(PlexItem $item, ImportResult $result, bool $force, ?array $setKeys = null): void
+    private function importItem(PlexItem $item, ImportResult $result, bool $force, ImportLock $lock, ?array $setKeys = null): void
     {
         try {
             $category = $item->mediaType->category();
@@ -208,6 +220,9 @@ final class ImportService
                 // the only chance to correct one.
                 $this->reconcileFacts($existing, $item, $this->renamedToMatch($existing, $item, $category), $setKeys);
                 $result->recordSkipped();
+                if ($lock->appliesToSkipped()) {
+                    $this->applyLock($item, $lock, $result);
+                }
 
                 return;
             }
@@ -277,8 +292,55 @@ final class ImportService
             ));
 
             $result->recordImported($category);
+            if ($lock->appliesToDownloaded()) {
+                $this->applyLock($item, $lock, $result);
+            }
         } catch (Throwable) {
             $result->recordFailed();
+        }
+    }
+
+    /**
+     * Lock or unlock one item's poster in Plex, after its import has succeeded.
+     *
+     * Called only from the two places an item ends well (skipped as unchanged,
+     * or downloaded and recorded), never from a failure: an item whose import
+     * failed may have no poster in Marquee at all, and locking would freeze one
+     * Marquee does not hold.
+     *
+     * It catches its own failures because the caller's catch would otherwise
+     * count a refused lock as a failed import. The poster was imported; Plex
+     * declining a flag does not undo that, and it must not stop the rest of the
+     * library being locked either.
+     *
+     * Locking leaves the thumb path unchanged (checked against a live server),
+     * so the path just recorded stays right and the next import still sees the
+     * poster as unchanged.
+     */
+    private function applyLock(PlexItem $item, ImportLock $lock, ImportResult $result): void
+    {
+        if ($this->writer === null) {
+            return; // import() refuses a lock request without a writer.
+        }
+
+        try {
+            if ($lock->unlocks()) {
+                $this->writer->unlockPoster($item->ratingKey);
+                $result->recordUnlocked();
+            } else {
+                $this->writer->lockPoster($item->ratingKey);
+                $result->recordLocked();
+            }
+        } catch (Throwable $e) {
+            if ($lock->unlocks()) {
+                $result->recordUnlockFailed();
+            } else {
+                $result->recordLockFailed();
+            }
+            $this->logger?->warning(
+                $lock->unlocks() ? 'Could not unlock a poster in Plex.' : 'Could not lock a poster in Plex.',
+                ['title' => $item->title, 'rating_key' => $item->ratingKey, 'error' => $e->getMessage()],
+            );
         }
     }
 

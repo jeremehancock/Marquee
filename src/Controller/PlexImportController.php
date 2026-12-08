@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Config\LibraryExclusions;
+use App\Plex\Import\ImportLock;
 use App\Plex\Import\ImportService;
 use App\Plex\PlexClient;
 use App\Plex\PlexException;
@@ -85,9 +86,10 @@ final class PlexImportController
         }
 
         $force = isset($body['force']);
+        $lock = ImportLock::fromFormValue($body['lock'] ?? null);
 
         try {
-            $result = $this->import->import($sections, $types, $force);
+            $result = $this->import->import($sections, $types, $force, $lock);
             $succeeded = $result->imported() > 0 || $result->skipped() > 0;
             $this->flash->add($succeeded ? 'success' : 'error', $result->summary());
         } catch (PlexException $e) {

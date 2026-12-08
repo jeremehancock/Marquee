@@ -35,6 +35,14 @@ interface PlexPosterWriter
     public function lockPoster(string $ratingKey): void;
 
     /**
+     * Unlock the item's poster field, so a metadata refresh may choose again.
+     *
+     * Like locking, this changes only the flag: the poster Plex shows is left as
+     * it is, and so is its thumb path (checked against a live server).
+     */
+    public function unlockPoster(string $ratingKey): void;
+
+    /**
      * Remove the Kometa "Overlay" label from the item.
      */
     public function removeOverlayLabel(string $sectionKey, int $plexType, string $ratingKey): void;

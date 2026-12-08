@@ -15,6 +15,7 @@ use App\Config\PosterConfig;
 use function App\createApp;
 
 use App\Plex\Import\AutoImportInterval;
+use App\Plex\Import\ImportLock;
 use App\Plex\PlexClient;
 use App\Plex\PlexLibrary;
 use App\Plex\PlexMediaType;
@@ -596,5 +597,28 @@ final class SettingsScreenTest extends AppTestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('Choose one of the schedules offered.', (string) $response->getBody());
         self::assertFalse(AutoImportConfig::resolve($this->stored())->enabled);
+    }
+
+    public function testTheScreenOffersTheAutoImportLockAndSaysWhatItDoesNotCover(): void
+    {
+        $body = (string) $this->get($this->screen(), '/settings')->getBody();
+
+        self::assertStringContainsString('name="auto_import_lock"', $body);
+        self::assertStringContainsString('Lock imported posters in Plex', $body);
+        self::assertStringNotContainsString('name="auto_import_lock" checked', $body);
+        // The two things people get wrong, stated where the setting is.
+        self::assertStringContainsString('It does not lock posters imported earlier', $body);
+        self::assertStringContainsString('Turning this off unlocks nothing.', $body);
+    }
+
+    public function testTheAutoImportLockIsStored(): void
+    {
+        $app = $this->screen();
+
+        $this->postForm($app, '/settings', $this->form(['auto_import_lock' => 'on']));
+
+        $config = AutoImportConfig::resolve($this->stored());
+        self::assertTrue($config->lockImported);
+        self::assertSame(ImportLock::LockDownloaded, $config->importLock());
     }
 }

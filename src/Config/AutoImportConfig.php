@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Config;
 
 use App\Plex\Import\AutoImportInterval;
+use App\Plex\Import\ImportLock;
 use App\Plex\PlexMediaType;
 use App\Settings\SettingKey;
 use App\Settings\SettingsStore;
@@ -29,6 +30,9 @@ final class AutoImportConfig
         public readonly bool $importSeasons,
         public readonly bool $importCollections,
         public readonly AutoImportInterval $interval = AutoImportInterval::Daily,
+        // Last so existing positional constructions are unaffected. When on, a
+        // scheduled run locks the posters it downloads, and only those.
+        public readonly bool $lockImported = false,
     ) {
     }
 
@@ -44,7 +48,18 @@ final class AutoImportConfig
             // fallback the init script's `*)` branch applied.
             interval: AutoImportInterval::fromSlug($store->string(SettingKey::AutoImportSchedule))
                 ?? AutoImportInterval::default(),
+            lockImported: $store->bool(SettingKey::AutoImportLock),
         );
+    }
+
+    /**
+     * What a scheduled run does to poster locks: only the posters it downloads,
+     * never the ones it skips, so a quiet run sends Plex nothing and a poster the
+     * user unlocked in Plex stays unlocked until it changes.
+     */
+    public function importLock(): ImportLock
+    {
+        return $this->lockImported ? ImportLock::LockDownloaded : ImportLock::None;
     }
 
     /**

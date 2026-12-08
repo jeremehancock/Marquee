@@ -31,6 +31,7 @@ final class SettingsSeederTest extends TestCase
         'EXCLUDED_LIBRARIES',
         'PLEX_SERVER_URL',
         'IGNORE_ARTICLES_IN_SORT',
+        'AUTO_IMPORT_LOCK',
     ];
 
     protected function setUp(): void
@@ -93,6 +94,17 @@ final class SettingsSeederTest extends TestCase
         self::assertFalse($store->bool(SettingKey::AutoImportEnabled));
         self::assertSame([], $store->list(SettingKey::ExcludedLibraries));
         self::assertTrue($store->bool(SettingKey::IgnoreArticlesInSort));
+        // A scheduled import writes nothing to Plex unless someone asks it to.
+        self::assertFalse($store->bool(SettingKey::AutoImportLock));
+    }
+
+    public function testTheAutoImportLockIsSeededFromItsVariable(): void
+    {
+        putenv('AUTO_IMPORT_LOCK=true');
+
+        $this->seed();
+
+        self::assertTrue((new SettingsStore($this->dir))->bool(SettingKey::AutoImportLock));
     }
 
     public function testSeedingMarksTheStore(): void
