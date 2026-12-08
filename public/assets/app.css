@@ -1567,6 +1567,15 @@ h1 {
     font-size: 0.85rem;
 }
 
+/* A section that follows a lone option (the import screen's poster lock,
+   after "Re-download unchanged posters") gets the space that separates the
+   screen's sections. Without it the option sat 6px above the section and 22px
+   below Step 2, so it read as part of the lock choice it has nothing to do with.
+   16px + the form's 6px gap = the 22px above the option. */
+.fieldset--set-apart {
+    margin-top: 16px;
+}
+
 .check {
     display: flex;
     align-items: center;
@@ -3670,6 +3679,13 @@ h1 {
         border: none;
         padding: 0;
         margin: 0 0 18px;
+    }
+
+    /* In the tray an option already carries 8px below it, and the form's gap
+       adds 6px: 10px more makes 24px, the space between the tray's sections
+       (18px margin + 6px gap). */
+    .sheet__body .fieldset--set-apart {
+        margin-top: 10px;
     }
 
     .sheet__body .fieldset legend {

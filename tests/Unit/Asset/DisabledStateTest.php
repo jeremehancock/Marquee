@@ -512,4 +512,24 @@ final class DisabledStateTest extends TestCase
         self::assertStringContainsString('name="lock" value="leave" checked', $source, 'Leave as is must be the default.');
         self::assertSame(1, substr_count($source, ' checked>'), 'Only Leave as is may start selected.');
     }
+
+    /**
+     * The re-download option sat 6px above the lock section and 22px below Step
+     * 2, so it read as part of the lock choice. The lock section carries a
+     * modifier that sets it apart, on desktop and in the phone tray.
+     */
+    public function testTheLockChoiceIsSetApartFromTheReDownloadOption(): void
+    {
+        $source = $this->template('plex.html.twig');
+        self::assertMatchesRegularExpression(
+            '/<fieldset class="fieldset fieldset--set-apart"[^>]*>\s*<legend>Plex poster lock<\/legend>/',
+            $source,
+            'The lock section must carry the modifier that sets it apart.',
+        );
+
+        $css = file_get_contents(dirname(__DIR__, 3) . '/public/assets/app.css');
+        self::assertIsString($css);
+        self::assertMatchesRegularExpression('/\n\.fieldset--set-apart \{\s*margin-top: 16px;/', $css, 'Desktop: 16px + the 6px gap.');
+        self::assertMatchesRegularExpression('/\.sheet__body \.fieldset--set-apart \{\s*margin-top: 10px;/', $css, 'Tray: 10px + 8px + the 6px gap.');
+    }
 }
