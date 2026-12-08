@@ -60,6 +60,7 @@ enum SettingKey: string
     case AutoImportShows = 'auto_import_shows';
     case AutoImportSeasons = 'auto_import_seasons';
     case AutoImportCollections = 'auto_import_collections';
+    case AutoImportLock = 'auto_import_lock';
 
     case ExcludedLibraries = 'excluded_libraries';
 
@@ -87,6 +88,7 @@ enum SettingKey: string
             self::AutoImportShows => 'AUTO_IMPORT_SHOWS',
             self::AutoImportSeasons => 'AUTO_IMPORT_SEASONS',
             self::AutoImportCollections => 'AUTO_IMPORT_COLLECTIONS',
+            self::AutoImportLock => 'AUTO_IMPORT_LOCK',
             self::ExcludedLibraries => 'EXCLUDED_LIBRARIES',
             self::ImagesPerPage => 'IMAGES_PER_PAGE',
             self::MaxFileSize => 'MAX_FILE_SIZE',
@@ -118,6 +120,8 @@ enum SettingKey: string
             self::AutoImportShows => false,
             self::AutoImportSeasons => false,
             self::AutoImportCollections => false,
+            // Off: a scheduled import writes nothing to Plex unless asked to.
+            self::AutoImportLock => false,
             self::ExcludedLibraries => [],
             self::ImagesPerPage => 24,
             self::MaxFileSize => 5_242_880,

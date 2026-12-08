@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Config;
 
+use App\Settings\SettingKey;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -104,6 +105,24 @@ final class ConfigurationSurfaceTest extends TestCase
                     . 'The README table is for decisions a user actually has to make.',
                     $variable,
                 ),
+            );
+        }
+    }
+
+    /**
+     * docs/configuration.md promises every variable the store is seeded from,
+     * with its default. A new setting added without a row there leaves an
+     * install unable to pre-set it and nothing failing, which is how a reference
+     * page goes quietly incomplete.
+     */
+    public function testEverySeededVariableIsInTheConfigurationReference(): void
+    {
+        $reference = $this->read('docs/configuration.md');
+
+        foreach (SettingKey::all() as $key) {
+            self::assertTrue(
+                self::mentions($reference, $key->variable()),
+                sprintf('%s seeds a setting, so docs/configuration.md must list it with its default.', $key->variable()),
             );
         }
     }

@@ -123,6 +123,17 @@ final class ImportTrayReuseTest extends TestCase
         self::assertStringNotContainsString('.reset()', $rewind);
     }
 
+    public function testTheRewindPutsTheLockChoiceBackToLeaveAsIs(): void
+    {
+        $rewind = $this->method('_rewindImportForm');
+
+        // The lock radios are unbound for the same reason as `force`. Left on
+        // Lock or Unlock, the next import in the same tray would write to Plex
+        // without being asked to.
+        self::assertStringContainsString('input[name="lock"][value="leave"]', $rewind);
+        self::assertStringContainsString('leave.checked = true', $rewind);
+    }
+
     public function testTheRewindScrollsTheActualScroller(): void
     {
         $rewind = $this->method('_rewindImportForm');

@@ -112,6 +112,10 @@ final class ChangePosterTest extends AppTestCase
             {
             }
 
+            public function unlockPoster(string $ratingKey): void
+            {
+            }
+
             public function removeOverlayLabel(string $sectionKey, int $plexType, string $ratingKey): void
             {
             }

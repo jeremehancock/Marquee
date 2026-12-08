@@ -1332,11 +1332,11 @@
                 // fragment re-binds whatever that fragment binds on init, which is
                 // the hazard openOrphans goes out of its way to avoid.
                 //
-                // `force` is cleared by hand because it is the one control the
-                // form's component does not own — no x-model reaches it. For the
-                // same reason form.reset() is not an option here: it would clear
-                // the DOM, and x-model would write the stale type and sections
-                // straight back over it.
+                // `force` and the `lock` radios are reset by hand because they
+                // are the controls the form's component does not own: no x-model
+                // reaches them. For the same reason form.reset() is not an option
+                // here: it would clear the DOM, and x-model would write the stale
+                // type and sections straight back over it.
                 _rewindImportForm: function () {
                     var data = this._importData();
                     if (data) {
@@ -1352,6 +1352,11 @@
                     if (this._importForm) {
                         var force = this._importForm.querySelector('input[name="force"]');
                         if (force) { force.checked = false; }
+                        // Back to "Leave as is". Left on Lock or Unlock, the next
+                        // import in the same tray would write to Plex without
+                        // being asked to.
+                        var leave = this._importForm.querySelector('input[name="lock"][value="leave"]');
+                        if (leave) { leave.checked = true; }
                     }
                     // Rewinding collapses steps two and three, so a tray still
                     // scrolled down to the Import button would land on whitespace.

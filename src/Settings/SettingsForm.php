@@ -51,6 +51,7 @@ final class SettingsForm
     public const FIELD_AUTO_IMPORT_SHOWS = 'auto_import_shows';
     public const FIELD_AUTO_IMPORT_SEASONS = 'auto_import_seasons';
     public const FIELD_AUTO_IMPORT_COLLECTIONS = 'auto_import_collections';
+    public const FIELD_AUTO_IMPORT_LOCK = 'auto_import_lock';
 
     public const SITE_TITLE_MAX_LENGTH = 60;
 
@@ -132,6 +133,7 @@ final class SettingsForm
             self::FIELD_AUTO_IMPORT_SHOWS => $this->store->bool(SettingKey::AutoImportShows),
             self::FIELD_AUTO_IMPORT_SEASONS => $this->store->bool(SettingKey::AutoImportSeasons),
             self::FIELD_AUTO_IMPORT_COLLECTIONS => $this->store->bool(SettingKey::AutoImportCollections),
+            self::FIELD_AUTO_IMPORT_LOCK => $this->store->bool(SettingKey::AutoImportLock),
         ];
     }
 
@@ -216,6 +218,7 @@ final class SettingsForm
             self::FIELD_AUTO_IMPORT_SHOWS => self::checked($body, self::FIELD_AUTO_IMPORT_SHOWS),
             self::FIELD_AUTO_IMPORT_SEASONS => self::checked($body, self::FIELD_AUTO_IMPORT_SEASONS),
             self::FIELD_AUTO_IMPORT_COLLECTIONS => self::checked($body, self::FIELD_AUTO_IMPORT_COLLECTIONS),
+            self::FIELD_AUTO_IMPORT_LOCK => self::checked($body, self::FIELD_AUTO_IMPORT_LOCK),
         ];
 
         if ($errors !== [] || $sort === null || $interval === null
@@ -246,6 +249,7 @@ final class SettingsForm
             SettingKey::AutoImportShows->value => self::checked($body, self::FIELD_AUTO_IMPORT_SHOWS),
             SettingKey::AutoImportSeasons->value => self::checked($body, self::FIELD_AUTO_IMPORT_SEASONS),
             SettingKey::AutoImportCollections->value => self::checked($body, self::FIELD_AUTO_IMPORT_COLLECTIONS),
+            SettingKey::AutoImportLock->value => self::checked($body, self::FIELD_AUTO_IMPORT_LOCK),
         ]);
     }
 

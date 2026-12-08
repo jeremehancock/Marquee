@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Auth\CsrfMiddleware;
+use App\Plex\Import\ImportService;
 use App\Plex\PlexClient;
 use App\Plex\PlexItem;
 use App\Plex\PlexLibrary;
 use App\Plex\PlexMediaType;
+use App\Plex\PlexPosterWriter;
 use App\Tests\AppTestCase;
 use App\Tests\Support\FakePlexClient;
+use App\Tests\Support\FakePlexPosterWriter;
 use App\Tests\Support\MakesImages;
+use Psr\Log\LoggerInterface;
+use ReflectionProperty;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class PlexImportTest extends AppTestCase
@@ -73,6 +78,12 @@ final class PlexImportTest extends AppTestCase
         self::assertStringContainsString('Movies', $body);
         self::assertStringContainsString('TV Seasons', $body);
         self::assertStringContainsString('Import', $body);
+        // The rendered page, not just the template source, offers the lock choice.
+        self::assertStringContainsString('Plex poster lock', $body);
+        self::assertStringContainsString('name="lock" value="leave" checked', $body);
+        // Plex keeps one lock per poster, so Unlock also frees posters applied
+        // through Marquee. The screen has to say so before anyone presses it.
+        self::assertStringContainsString('including for posters you changed in Marquee', $body);
     }
 
     public function testPlexPageOmitsExcludedLibraries(): void
@@ -150,5 +161,105 @@ final class PlexImportTest extends AppTestCase
             fn (string $f): bool => is_file($this->postersDir . '/movies/' . $f),
         );
         self::assertCount(1, $files);
+    }
+
+    /**
+     * Run one import of a single film through the real app, with the given
+     * `lock` field (or none), and return what was written to Plex.
+     */
+    private function importWithLockField(?string $lock): FakePlexPosterWriter
+    {
+        $library = new PlexLibrary('1', 'Movies', 'movie');
+        $movie = new PlexItem('10', PlexMediaType::Movie, 'Solaris', 1972, '/t/10', 'Movies');
+        $fake = new FakePlexClient([$library], ['1' => [$movie]]);
+        $writer = new FakePlexPosterWriter();
+
+        // Only the writer is replaced: the import service itself comes from the
+        // container, so this also proves autowiring hands it a writer.
+        $app = $this->makeSignedInApp(
+            ['POSTERS_DIR' => $this->postersDir, 'DATA_DIR' => $this->dataDir],
+            [
+                PlexClient::class => static fn (): PlexClient => $fake,
+                PlexPosterWriter::class => static fn (): PlexPosterWriter => $writer,
+            ],
+        );
+
+        $fields = [
+            'sections' => ['1'],
+            'types' => ['movie'],
+            CsrfMiddleware::FIELD => $this->csrfToken($app),
+        ];
+        if ($lock !== null) {
+            $fields['lock'] = $lock;
+        }
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/plex/import')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded');
+        $request->getBody()->write(http_build_query($fields));
+        $request->getBody()->rewind();
+
+        self::assertSame(302, $app->handle($request)->getStatusCode());
+
+        return $writer;
+    }
+
+    public function testLockChoiceLocksTheImportedItems(): void
+    {
+        $writer = $this->importWithLockField('lock');
+
+        self::assertSame(['10'], $writer->locked);
+        self::assertSame([], $writer->unlocked);
+    }
+
+    public function testUnlockChoiceUnlocksTheImportedItems(): void
+    {
+        $writer = $this->importWithLockField('unlock');
+
+        self::assertSame(['10'], $writer->unlocked);
+        self::assertSame([], $writer->locked);
+    }
+
+    public function testLeaveAsIsWritesNothingToPlex(): void
+    {
+        $writer = $this->importWithLockField('leave');
+
+        self::assertSame([], $writer->locked);
+        self::assertSame([], $writer->unlocked);
+    }
+
+    public function testMissingLockFieldWritesNothingToPlex(): void
+    {
+        $writer = $this->importWithLockField(null);
+
+        self::assertSame([], $writer->locked);
+        self::assertSame([], $writer->unlocked);
+    }
+
+    public function testUnrecognisedLockValueWritesNothingToPlex(): void
+    {
+        $writer = $this->importWithLockField('lock-everything');
+
+        self::assertSame([], $writer->locked);
+        self::assertSame([], $writer->unlocked);
+    }
+
+    /**
+     * Autowiring skips optional constructor parameters, so the import ran for a
+     * long time with no logger at all and its warnings went nowhere. The writer
+     * is pinned by the lock tests above; this pins the logger.
+     */
+    public function testContainerGivesTheImportALogger(): void
+    {
+        $container = $this->makeSignedInApp(
+            ['POSTERS_DIR' => $this->postersDir, 'DATA_DIR' => $this->dataDir],
+        )->getContainer();
+        self::assertNotNull($container);
+
+        $service = $container->get(ImportService::class);
+        self::assertInstanceOf(ImportService::class, $service);
+        $logger = (new ReflectionProperty(ImportService::class, 'logger'))->getValue($service);
+
+        self::assertInstanceOf(LoggerInterface::class, $logger);
     }
 }

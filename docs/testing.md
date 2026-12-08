@@ -2,7 +2,8 @@
 
 Five Plex-facing behaviors are worth verifying by hand from time to time:
 
-1. A poster is **locked** in Plex after you update it in Marquee.
+1. A poster is **locked** in Plex after you update it in Marquee, or import it
+   with the lock choice set to Lock (and unlocked again with Unlock).
 2. The **Kometa "Overlay" label** feature (**Settings → Plex**).
 3. **Plex Posters** — applying one selects it rather than uploading a copy.
 4. **Orphan detection** — posters for media that no longer exists in Plex.
@@ -132,6 +133,39 @@ your poster.
    **Pass:** you see `locked="1"` on the `thumb` field.
 3. **Prove it holds:** Plex Web → item → **⋯ → Refresh Metadata**, wait, reload.
    The poster should not revert.
+
+### Locking and unlocking during an import
+
+An import with **Plex poster lock** set to **Lock** or **Unlock** changes only
+the lock flag, for every item in the chosen libraries, including posters skipped
+as unchanged. It uploads nothing, and it does not change the item's `thumb` path
+(checked when this was built), so the next import still skips the poster.
+
+1. Pick a small library (or a Collections import) that Marquee has already
+   imported, and note one item's `$RK`.
+2. Run an import of it with **Lock** chosen. The summary should end with
+   "Locked N in Plex."
+3. Confirm the lock and that the path did not move:
+
+   ```bash
+   curl -s "$PLEX/library/metadata/$RK?X-Plex-Token=$TOKEN" \
+     | grep -o -e '<Field[^>]*name="thumb"[^>]*>' -e 'thumb="[^"]*"'
+   ```
+
+   **Pass:** `locked="1"` on the `thumb` field, and the same `thumb` path as
+   before the import.
+4. Run the same import with **Unlock** chosen and repeat step 3.
+   **Pass:** the `thumb` field no longer says `locked="1"`, and the path is
+   still the same.
+5. Run the same import once more with nothing changed and **Leave as is**.
+   **Pass:** the summary says the posters were skipped as unchanged and says
+   nothing about locking.
+
+With **Lock imported posters in Plex** turned on under Settings, Auto-import,
+a scheduled run locks only the posters it downloaded. To see it, add a new item
+to Plex, wait for the next scheduled run, and check that item with step 3. An
+item that was already imported and has not changed should keep whatever lock it
+had.
 
 ### Kometa "Overlay" label
 

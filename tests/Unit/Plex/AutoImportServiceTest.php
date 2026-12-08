@@ -18,6 +18,7 @@ use App\Plex\PlexLibrary;
 use App\Plex\PlexMediaType;
 use App\Poster\FilesystemPosterStorage;
 use App\Tests\Support\FakePlexClient;
+use App\Tests\Support\FakePlexPosterWriter;
 use App\Tests\Support\MakesImages;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -44,7 +45,7 @@ final class AutoImportServiceTest extends TestCase
         $this->removeDir($this->dir);
     }
 
-    private function service(FakePlexClient $plex, AutoImportConfig $config): AutoImportService
+    private function service(FakePlexClient $plex, AutoImportConfig $config, ?FakePlexPosterWriter $writer = null): AutoImportService
     {
         $storage = new FilesystemPosterStorage($this->dir, ['jpg', 'jpeg', 'png', 'webp']);
         $database = new Database(':memory:');
@@ -53,6 +54,8 @@ final class AutoImportServiceTest extends TestCase
             $storage,
             new PlexItemRepository($database),
             new PlexLibraryRepository($database),
+            null,
+            $writer ?? new FakePlexPosterWriter(),
         );
 
         $this->schedule = new AutoImportScheduleRepository($database);
@@ -284,5 +287,36 @@ final class AutoImportServiceTest extends TestCase
         self::assertNull($service->run($this->at('2026-08-18 03:00:00')));
         // The next one.
         self::assertNotNull($service->run($this->at('2026-08-18 06:00:00')));
+    }
+
+    public function testWithTheLockSettingOnARunLocksWhatItDownloadsAndAQuietRunLocksNothing(): void
+    {
+        $writer = new FakePlexPosterWriter();
+        $config = new AutoImportConfig(true, true, false, false, false, lockImported: true);
+        $service = $this->service($this->library(), $config, $writer);
+
+        $service->run($this->at('2026-08-18 00:00:00'));
+        self::assertSame(['10'], $writer->locked, 'a newly imported poster is locked');
+
+        // Next day, nothing changed in Plex: the poster is skipped, and skipped
+        // posters are never locked by a scheduled run.
+        $result = $service->run($this->at('2026-08-19 00:00:00'));
+        self::assertNotNull($result);
+        self::assertSame(1, $result->skipped());
+        self::assertSame(['10'], $writer->locked, 'a quiet run sends Plex nothing');
+        self::assertSame([], $writer->unlocked);
+    }
+
+    public function testWithTheLockSettingOffARunWritesNothingToPlex(): void
+    {
+        $writer = new FakePlexPosterWriter();
+        $service = $this->service($this->library(), $this->config(true, true, false, false), $writer);
+
+        $result = $service->run($this->at('2026-08-18 00:00:00'));
+
+        self::assertNotNull($result);
+        self::assertSame(1, $result->imported());
+        self::assertSame([], $writer->locked);
+        self::assertSame([], $writer->unlocked);
     }
 }

@@ -104,7 +104,7 @@ final class AutoImportService
         $this->schedule->markRunning($now->getTimestamp());
 
         try {
-            $result = $this->import->import($sectionKeys, $mediaTypes);
+            $result = $this->import->import($sectionKeys, $mediaTypes, false, $this->config->importLock());
         } catch (Throwable $e) {
             // Released on failure as well as on success. A failed import that
             // left the guard held would stop every later tick, turning one

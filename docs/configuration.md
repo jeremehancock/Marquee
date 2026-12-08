@@ -112,6 +112,7 @@ seeded — see [the README](../README.md#connecting-to-plex).
 | `AUTO_IMPORT_SHOWS` | Include TV Shows | `false` |
 | `AUTO_IMPORT_SEASONS` | Include TV Seasons | `false` |
 | `AUTO_IMPORT_COLLECTIONS` | Include Collections | `false` |
+| `AUTO_IMPORT_LOCK` | Lock the posters each scheduled run downloads (new or changed) in Plex. Posters imported earlier are not locked, and turning it off unlocks nothing. See [Locking posters in Plex](../README.md#locking-posters-in-plex) | `false` |
 
 With auto-import on and none of the four types enabled, a scheduled run imports
 nothing.

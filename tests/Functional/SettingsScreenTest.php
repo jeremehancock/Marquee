@@ -15,6 +15,7 @@ use App\Config\PosterConfig;
 use function App\createApp;
 
 use App\Plex\Import\AutoImportInterval;
+use App\Plex\Import\ImportLock;
 use App\Plex\PlexClient;
 use App\Plex\PlexLibrary;
 use App\Plex\PlexMediaType;
@@ -596,5 +597,32 @@ final class SettingsScreenTest extends AppTestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('Choose one of the schedules offered.', (string) $response->getBody());
         self::assertFalse(AutoImportConfig::resolve($this->stored())->enabled);
+    }
+
+    public function testTheScreenOffersTheAutoImportLockAndSaysWhatItDoesNotCover(): void
+    {
+        $body = (string) $this->get($this->screen(), '/settings')->getBody();
+
+        self::assertStringContainsString('name="auto_import_lock"', $body);
+        self::assertStringContainsString('Lock imported posters in Plex', $body);
+        self::assertStringNotContainsString('name="auto_import_lock" checked', $body);
+        // What people get wrong, stated where the setting is: it does not cover
+        // posters already imported, turning it off unlocks nothing, and how to
+        // unlock (with the warning that Unlock reaches Marquee's own posters).
+        self::assertStringContainsString('imported before you turn this on aren’t locked', $body);
+        self::assertStringContainsString('doesn’t unlock anything', $body);
+        self::assertStringContainsString('run an import with Unlock chosen', $body);
+        self::assertStringContainsString('also unlocks posters you changed in Marquee', $body);
+    }
+
+    public function testTheAutoImportLockIsStored(): void
+    {
+        $app = $this->screen();
+
+        $this->postForm($app, '/settings', $this->form(['auto_import_lock' => 'on']));
+
+        $config = AutoImportConfig::resolve($this->stored());
+        self::assertTrue($config->lockImported);
+        self::assertSame(ImportLock::LockDownloaded, $config->importLock());
     }
 }
