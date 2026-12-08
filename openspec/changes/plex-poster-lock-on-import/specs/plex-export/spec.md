@@ -43,3 +43,8 @@ setting covers only posters a scheduled run downloaded, and why they differ.
 - **WHEN** a reader wants Plex to choose artwork again for posters they locked
 - **THEN** the README tells them to run a manual import of those libraries with
   Unlock chosen, and that turning the setting off unlocks nothing
+
+#### Scenario: Unlock is not mistaken for undoing only Lock
+- **WHEN** a reader considers running an import with Unlock chosen
+- **THEN** the README and the import screen tell them it also unlocks posters
+  they applied through Marquee, and the README says Send to Plex locks one again

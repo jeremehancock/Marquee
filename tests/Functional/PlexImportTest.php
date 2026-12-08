@@ -81,6 +81,9 @@ final class PlexImportTest extends AppTestCase
         // The rendered page, not just the template source, offers the lock choice.
         self::assertStringContainsString('Plex poster lock', $body);
         self::assertStringContainsString('name="lock" value="leave" checked', $body);
+        // Plex keeps one lock per poster, so Unlock also frees posters applied
+        // through Marquee. The screen has to say so before anyone presses it.
+        self::assertStringContainsString('including for posters you changed in Marquee', $body);
     }
 
     public function testPlexPageOmitsExcludedLibraries(): void

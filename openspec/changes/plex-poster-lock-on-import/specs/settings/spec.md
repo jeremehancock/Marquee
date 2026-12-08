@@ -19,7 +19,9 @@ it already had.
 
 The lock setting SHALL be off by default. Where it is offered, the screen SHALL
 state that it locks only posters a scheduled run downloads, that it does not lock
-posters imported earlier, and that turning it off unlocks nothing.
+posters imported earlier, that turning it off unlocks nothing, and how to unlock
+posters: an import with Unlock chosen, which also unlocks posters applied through
+Marquee.
 
 #### Scenario: Auto-import is enabled from the browser
 - **WHEN** a user enables auto-import and saves
@@ -53,3 +55,8 @@ posters imported earlier, and that turning it off unlocks nothing.
 - **WHEN** a user views the lock setting on the settings screen
 - **THEN** the screen states that it does not lock posters imported earlier and
   that turning it off unlocks nothing
+
+#### Scenario: The screen says how to unlock
+- **WHEN** a user views the lock setting on the settings screen
+- **THEN** the screen states that an import with Unlock chosen unlocks posters,
+  and that it also unlocks posters applied through Marquee

@@ -38,7 +38,7 @@
 ## 6. Integration
 
 - [x] 6.1 `composer test`, `composer stan` and `composer cs` all pass
-- [ ] 6.2 On the `:dev` image against the live server: a manual import with Lock locks skipped items, a manual import with Unlock reverses it, and with the auto setting on, a scheduled run locks a newly added item and leaves an unchanged unlocked item alone. Record the results as a comment on ticket Marquee #6
+- [x] 6.2 On the `:dev` image against the live server: a manual import with Lock locks skipped items, a manual import with Unlock reverses it, and with the auto setting on, a scheduled run locks a newly added item and leaves an unchanged unlocked item alone. Record the results as a comment on ticket Marquee #6 Done 2026-12-08: manual Lock and Unlock on Collections, the auto-import setting (log: 'Imported 1 poster. Skipped 206 unchanged. Locked 1 in Plex.'), and the phone tray resetting to Leave as is
 
 ## Workflow follow-up
 

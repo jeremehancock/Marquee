@@ -606,9 +606,13 @@ final class SettingsScreenTest extends AppTestCase
         self::assertStringContainsString('name="auto_import_lock"', $body);
         self::assertStringContainsString('Lock imported posters in Plex', $body);
         self::assertStringNotContainsString('name="auto_import_lock" checked', $body);
-        // The two things people get wrong, stated where the setting is.
-        self::assertStringContainsString('It does not lock posters imported earlier', $body);
-        self::assertStringContainsString('Turning this off unlocks nothing.', $body);
+        // What people get wrong, stated where the setting is: it does not cover
+        // posters already imported, turning it off unlocks nothing, and how to
+        // unlock (with the warning that Unlock reaches Marquee's own posters).
+        self::assertStringContainsString('imported before you turn this on aren’t locked', $body);
+        self::assertStringContainsString('doesn’t unlock anything', $body);
+        self::assertStringContainsString('run an import with Unlock chosen', $body);
+        self::assertStringContainsString('also unlocks posters you changed in Marquee', $body);
     }
 
     public function testTheAutoImportLockIsStored(): void

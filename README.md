@@ -416,7 +416,7 @@ purpose**:
 | Where | **Plex poster lock** on the import screen: Leave as is, Lock or Unlock | **Lock imported posters in Plex** under Settings, Auto-import |
 | What it locks | **Every** item in the libraries you picked, including posters that haven't changed | **Only** the posters a scheduled run downloaded: new items, and posters that changed in Plex |
 | When | Once, when you run that import | On every scheduled run while the setting is on |
-| Can it unlock? | Yes: choose **Unlock** | No. Turning the setting off stops new locks but unlocks nothing |
+| Can it unlock? | Yes: choose **Unlock** | No. Turning the setting off stops new locks but unlocks nothing; to unlock, run a manual import with **Unlock** |
 
 **Why they differ.** A manual import is you asking for something right now, so it
 covers everything you picked. Auto-import runs on a timer, so it only touches
@@ -439,7 +439,11 @@ auto-import handle new arrivals.
 | 9 | Plex gives that movie a new poster | The next scheduled run downloads it and locks it |
 
 **To undo**, run a manual import of the same libraries with **Unlock** chosen.
-Plex is then free to choose artwork for those items again. The import screen
+Plex is then free to choose artwork for those items again. Plex keeps one lock
+per poster and doesn't record who set it, so **Unlock also unlocks posters you
+applied through Marquee** with Change poster or Send to Plex, and a later
+metadata refresh can replace them too. Marquee still has its copies: use **Send
+to Plex** on any you want locked again. The import screen
 goes back to **Leave as is** each time, so a later import never locks or unlocks
 anything unless you choose it again.
 

@@ -93,10 +93,10 @@
             {# Deliberately narrower than the import screen's Lock choice, which
                covers every item in the chosen libraries: a scheduled run locks only
                the posters it downloads. The hint names the two things people get
-               wrong (posters already imported, and turning it off), and must stay
+               wrong (posters already imported, turning it off, and how to unlock), and must stay
                in step with the README's "Locking posters in Plex" section. #}
             {{ form.checkbox('auto_import_lock', 'Lock imported posters in Plex', values.auto_import_lock,
-                             'Each scheduled run locks the posters it downloads (new or changed), so a Plex metadata refresh cannot replace them. It does not lock posters imported earlier: to lock those, run an import with Lock chosen. Turning this off unlocks nothing.') }}
+                             'Each scheduled run locks the posters it downloads (new items, and posters that changed in Plex), so a Plex metadata refresh can’t replace them. Posters imported before you turn this on aren’t locked: to lock those, run an import with Lock chosen. Turning this off stops new locks, but doesn’t unlock anything. To unlock posters, run an import with Unlock chosen. That also unlocks posters you changed in Marquee.') }}
         </section>
 
         <section class="panel form-section">
