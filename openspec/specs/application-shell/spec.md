@@ -463,7 +463,7 @@ the browser tab or on their home screen and a different one in the header.
 ### Requirement: Poster provider attribution
 
 The shared layout SHALL credit the providers whose artwork reaches the user
-through Marquee's poster source: TMDB, TheTVDB, fanart.tv and TVmaze. The credit
+through Marquee's poster source: TMDB, TheTVDB, fanart.tv, TVmaze and Mediux. The credit
 SHALL consist of the label `Posters provided by:` followed by each provider's
 logo, and each logo SHALL link to that provider's own website in a new browsing
 context. The logos SHALL be served as local static assets, so the credit renders
@@ -486,8 +486,9 @@ of that order; the section order follows it.
 This footer credit stands for the set of services Marquee draws on. It does not
 discharge an attribution a licence attaches to an individual image — that is
 carried, for the subset of candidates the poster source marks as requiring it, by
-the per-candidate credit specified under `poster-sources`. The two coexist:
-neither replaces the other, and crediting a service here SHALL NOT be treated as
+the per-candidate credit specified under `poster-sources`. Nor does it stand in for
+a creator's name, which the full-screen preview shows for each candidate that has one. They coexist:
+none replaces another, and crediting a service here SHALL NOT be treated as
 having credited any particular poster it supplied.
 
 Each logo link SHALL name its provider through the shared custom tooltip and
@@ -509,7 +510,7 @@ device qualifies, without any truncation condition.
 
 - **WHEN** any HTML page is rendered
 - **THEN** its footer displays the label `Posters provided by:` with the TMDB,
-  TheTVDB, fanart.tv and TVmaze logos
+  TheTVDB, fanart.tv, TVmaze and Mediux logos
 - **AND** the product name and version continue to be displayed below them
 
 #### Scenario: Provider logo links to the provider
@@ -536,7 +537,7 @@ device qualifies, without any truncation condition.
 
 - **WHEN** the attribution is rendered
 - **THEN** it credits only providers the poster source returns artwork from
-- **AND** Mediux, which it does not, is absent
+- **AND** a service the poster source returns nothing from is absent
 
 #### Scenario: Credit order and section order agree
 
