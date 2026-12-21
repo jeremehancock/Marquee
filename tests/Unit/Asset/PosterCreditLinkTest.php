@@ -35,8 +35,12 @@ use PHPUnit\Framework\TestCase;
  * reason DisabledStateTest holds its bindings: the failure is silent, and the fix
  * for a silent failure is to write it down somewhere that fails.
  *
+ * A **creator's name** is a third thing again: some services require the person
+ * who made a poster to be named with it. It is text, not a link, and is shown in the
+ * full-screen preview on the presence of the name alone.
+ *
  * What this cannot catch is a *new* surface that displays a marked candidate
- * without its credit. There are two surfaces today.
+ * without its credit, or a new way to apply a poster that skips the preview. There are two surfaces today.
  */
 final class PosterCreditLinkTest extends TestCase
 {
@@ -237,7 +241,7 @@ final class PosterCreditLinkTest extends TestCase
     {
         $markup = $this->markup();
 
-        foreach (['tvmaze', 'tmdb', 'thetvdb', 'fanart'] as $slug) {
+        foreach (['tvmaze', 'tmdb', 'thetvdb', 'fanart', 'mediux'] as $slug) {
             self::assertStringNotContainsStringIgnoringCase(
                 $slug,
                 $markup,
@@ -332,9 +336,9 @@ final class PosterCreditLinkTest extends TestCase
         $markup = $this->markup();
 
         self::assertMatchesRegularExpression(
-            '/openPreview\(poster\.url, \x27find\x27,[^)]*poster\.page, section\.label\)/',
+            '/openPreview\(poster\.url, \x27find\x27,[^)]*poster\.page, section\.label, poster\.creator\)/',
             $markup,
-            'The Find Posters grid must hand the candidate page and its section label to the preview.',
+            'The Find Posters grid must hand the candidate page, its section label and its creator to the preview.',
         );
     }
 
@@ -353,7 +357,7 @@ final class PosterCreditLinkTest extends TestCase
         $script = $this->script();
 
         self::assertMatchesRegularExpression(
-            '/openPreview: function \([^)]*service\)/',
+            '/openPreview: function \([^)]*\bservice\b[^)]*\)/',
             $script,
             'openPreview() must accept the service name as an argument.',
         );
@@ -362,6 +366,86 @@ final class PosterCreditLinkTest extends TestCase
             '/closePreview: function \(\) \{.*?service: \x27\x27.*?\}/s',
             $script,
             'closePreview() must clear the service name with the rest of the preview state.',
+        );
+    }
+
+    /**
+     * One element's opening tag and contents, by class.
+     */
+    private function element(string $tag, string $class): string
+    {
+        $found = preg_match(
+            '/<' . $tag . ' class="' . preg_quote($class, '/') . '".*?<\/' . $tag . '>/s',
+            $this->markup(),
+            $m,
+        );
+
+        self::assertSame(1, $found, 'Expected one <' . $tag . ' class="' . $class . '"> in the gallery markup.');
+
+        return $m[0];
+    }
+
+    /**
+     * Shown exactly when there is a name. Any other condition is wrong for some
+     * poster the source already sends: it does not mark these candidates as
+     * requiring attribution, and a few have a creator but no page.
+     *
+     * It has to be visible text. A tooltip is never shown on touch.
+     */
+    public function testTheCreatorIsNamedInThePreviewWithoutNeedingAPage(): void
+    {
+        $creator = $this->element('span', 'viewer__creator');
+
+        self::assertStringContainsString('x-show="preview.creator"', $creator);
+        self::assertStringNotContainsString('tooltip', $creator);
+        self::assertStringContainsString('x-text="\'Poster by \' + preview.creator"', $creator);
+        self::assertStringContainsString(
+            '<div class="viewer__source" x-show="preview.creator || preview.page"',
+            $this->markup(),
+            'The line holding the name must not be hidden when there is no page to link to.',
+        );
+    }
+
+    /**
+     * The confirm step replaces the row of actions, so the name has to sit
+     * outside it to still be there while the user decides.
+     */
+    public function testTheCreatorOutlastsTheConfirmStep(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/<div class="viewer__source".*?<\/div>\s*<div class="viewer__actions" x-show="!preview\.confirming">/s',
+            $this->markup(),
+        );
+    }
+
+    /**
+     * One preview serves every candidate, so a name left behind would credit
+     * someone else's poster to the last creator.
+     */
+    public function testThePreviewCreatorIsSetAndCleared(): void
+    {
+        $script = $this->script();
+
+        self::assertStringContainsString("creator: creator || '',", $script);
+        self::assertMatchesRegularExpression(
+            '/closePreview: function \(\) \{.*?creator: \x27\x27.*?\}/s',
+            $script,
+        );
+    }
+
+    /**
+     * The one full-size retry when a thumbnail fails. The `full` test is what
+     * stops it at one, and the comparison is what stops a candidate with no
+     * thumbnail of its own from asking for the same address again.
+     */
+    public function testAFailedThumbnailTriesTheFullImageOnce(): void
+    {
+        $markup = $this->markup();
+
+        self::assertStringContainsString(':src="full ? poster.url : poster.thumb"', $markup);
+        self::assertStringContainsString(
+            '@error="if (full || poster.thumb === poster.url) { loaded = true } else { full = true }"',
+            $markup,
         );
     }
 }

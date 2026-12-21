@@ -1214,7 +1214,7 @@
                 // from may have been cleared by the time it is posted.
                 // `applying` is the in-flight flag for the final "Change poster"
                 // confirm, driving the progress overlay and the disabled button.
-                preview: { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '' },
+                preview: { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '' },
                 sortOpen: false,
                 importOpen: false,
                 importLoading: false,
@@ -1771,7 +1771,8 @@
                 // proxy address for display and names nothing the server can act
                 // on directly.
                 // `page` is the supplying service's own page for the work, and
-                // `service` is that service's display name — both passed only by
+                // `service` is that service's display name, and `creator` is whoever
+                // made the poster when they have to be named. All are passed only by
                 // the Find Posters call site. The other three tabs preview an
                 // address the user supplied or artwork Plex holds, neither of
                 // which has a service to name, so they pass nothing and take the
@@ -1783,7 +1784,7 @@
                 // first place the browser learned a provider — undoing the reason
                 // it is withheld. What is passed is the section's own label,
                 // which the server already resolved.
-                openPreview: function (src, source, file, token, page, service) {
+                openPreview: function (src, source, file, token, page, service, creator) {
                     this._revokePreviewSrc();
                     this.preview = {
                         open: true,
@@ -1796,11 +1797,12 @@
                         token: token || '',
                         page: page || '',
                         service: service || '',
+                        creator: creator || '',
                     };
                 },
                 closePreview: function () {
                     this._revokePreviewSrc();
-                    this.preview = { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '' };
+                    this.preview = { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '' };
                 },
                 // A blob URL holds its Blob alive until it is revoked, so an
                 // upload preview that is merely replaced or closed would leak the

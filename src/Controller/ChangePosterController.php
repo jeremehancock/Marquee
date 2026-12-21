@@ -296,11 +296,12 @@ final class ChangePosterController
         // renders whatever it is handed, in the order handed, and never learns a
         // provider name. Adding a provider is a change on this side only.
         //
-        // Two fields, two different jobs. `page` is the supplying service's own
+        // Three fields, three different jobs. `page` is the supplying service's own
         // page for the work and nearly every candidate has one, so the browser
         // offers it as provenance. `attributionRequired` marks the few whose
         // licence compels that link to be rendered, and is the only thing the
-        // required credit is keyed on.
+        // required credit is keyed on. `creator` is a person who has to be named
+        // with their poster, and the preview shows it whenever it is there.
         //
         // `source` stays off the payload, even though it would be the obvious
         // way to spot a TVmaze poster. Keying the credit on a provider name
@@ -317,6 +318,7 @@ final class ChangePosterController
                         'thumb' => $c->displayUrl(),
                         'page' => $c->page,
                         'attributionRequired' => $c->attributionRequired,
+                        'creator' => $c->creator,
                     ],
                     $s->candidates,
                 ),

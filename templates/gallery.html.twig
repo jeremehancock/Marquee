@@ -311,13 +311,19 @@
                                            cannot: Alpine creates and destroys these images on every
                                            search, long after that scan has run. `@error` resolves
                                            the cell too — a candidate whose image 404s must stop
-                                           shimmering rather than promise one that is never coming. #}
-                                        <figure class="find-item" x-data="{ loaded: false }">
+                                           shimmering rather than promise one that is never coming.
+
+                                           A thumbnail that fails gets one more try with the full-size
+                                           image, because some services offer thumbnails only as AVIF,
+                                           which older browsers cannot open. `full` is what limits it to
+                                           one: without it, a second failure would ask again forever. #}
+                                        <figure class="find-item" x-data="{ loaded: false, full: false }">
                                             <div class="find-item__frame">
-                                                <img class="find-item__img" :src="poster.thumb" alt="" loading="lazy"
+                                                <img class="find-item__img" :src="full ? poster.url : poster.thumb" alt="" loading="lazy"
                                                      :class="loaded ? 'is-loaded' : ''"
-                                                     @load="loaded = true" @error="loaded = true"
-                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label)" data-tooltip="Click to preview">
+                                                     @load="loaded = true"
+                                                     @error="if (full || poster.thumb === poster.url) { loaded = true } else { full = true }"
+                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label, poster.creator)" data-tooltip="Click to preview">
                                                 {# The required credit, shown on a candidate whose supplying service's
                                                    licence compels the link, and on any other candidate the source
                                                    gave a page for. Both open where the poster came from, and they
@@ -421,9 +427,21 @@
                Above the actions, not among them. It is not a choice about this
                poster — the row below is — and it stays put through the confirm
                step, which swaps that row out from under it. #}
-            <a class="viewer__credit" x-show="preview.page" x-cloak
-               :href="preview.page" target="_blank" rel="noopener"
-               x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
+            {# The person who made the poster, where the service requires them to be
+               named. It is named here and not in the grid, because no poster can be
+               used without passing through this preview.
+
+               The name sits beside the link but does not depend on it. It
+               is an obligation where the link is a choice, and some posters have a
+               creator and no page. They share a line so the bar is no taller with
+               both, which would leave less room for the poster. #}
+            <div class="viewer__source" x-show="preview.creator || preview.page" x-cloak>
+                <span class="viewer__creator" x-show="preview.creator"
+                      x-text="'Poster by ' + preview.creator"></span>
+                <a class="viewer__credit" x-show="preview.page" x-cloak
+                   :href="preview.page" target="_blank" rel="noopener"
+                   x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
+            </div>
             <div class="viewer__actions" x-show="!preview.confirming">
                 <button type="button" class="btn btn--accent" @click="preview.confirming = true">Use this poster</button>
                 <button type="button" class="btn" @click="closePreview()">Close</button>

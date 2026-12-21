@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Finds posters via the tvtime.dev Marquee API (TMDB / fanart.tv / TheTVDB /
- * TVmaze).
+ * TVmaze / Mediux).
  *
  * The endpoint resolves the query to a single work and returns only that work's
  * artwork, already de-duplicated and ranked best-first. This class does not
@@ -23,11 +23,13 @@ use Throwable;
  * collection, which is that search's expected answer and not a failure — see
  * interpret(), which is why nothing there enumerates the providers map.
  *
- * Two poster fields are easily confused. `page` is where the poster came from,
+ * Three poster fields are easily confused. `page` is where the poster came from,
  * and nearly every candidate has one; `attribution_required` marks the few whose
  * licence compels that link to be shown. The endpoint sent only the licensed
  * subset a `page` at one point, which made presence and obligation the same
- * thing — they are not, and candidates() keeps them apart deliberately.
+ * thing — they are not, and candidates() keeps them apart deliberately. `creator`
+ * is the third: a name that has to be shown when the poster is previewed, whether
+ * or not there is a link to go with it.
  */
 final class MarqueeApiPosterSource implements PosterSource
 {
@@ -37,7 +39,18 @@ final class MarqueeApiPosterSource implements PosterSource
      * `POSTER_SOURCE_URL` supplies the host alone, so moving between versions is
      * a code change with nothing stored to migrate.
      */
-    private const PATH = '/marquee/api/v2/posters';
+    private const PATH = '/marquee/api/v3/posters';
+
+    /**
+     * The most posters the endpoint will return, asked for on every search.
+     *
+     * Its default is 200, and it ranks every service together before cutting the
+     * list. On a popular title that removes whole services: with the default,
+     * "Dune" (2021) comes back with nothing from TheTVDB or fanart.tv, and
+     * nothing in the response says they were dropped. The grid loads thumbnails
+     * as they scroll into view, so a longer list costs little.
+     */
+    private const LIMIT = 500;
 
     public function __construct(
         private readonly ClientInterface $http,
@@ -201,7 +214,7 @@ final class MarqueeApiPosterSource implements PosterSource
             return null;
         }
 
-        $params = ['q' => $title, 'type' => $query->mediaType->value];
+        $params = ['q' => $title, 'type' => $query->mediaType->value, 'limit' => self::LIMIT];
 
         if ($query->mediaType === PlexMediaType::Season) {
             $season = $query->seasonNumber ?? $this->seasonFromTitle($title);
@@ -326,6 +339,7 @@ final class MarqueeApiPosterSource implements PosterSource
                 // here whose misreading is a licence failure rather than a
                 // cosmetic one. A JSON "false" is a truthy string in PHP.
                 attributionRequired: ($poster['attribution_required'] ?? null) === true,
+                creator: $this->str($poster['creator'] ?? null),
             );
         }
 

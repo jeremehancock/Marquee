@@ -23,6 +23,7 @@ enum PosterProvider: string
     case TheTvdb = 'thetvdb';
     case Fanart = 'fanart.tv';
     case Tvmaze = 'tvmaze';
+    case Mediux = 'mediux';
 
     /**
      * What the user is shown.
@@ -33,8 +34,8 @@ enum PosterProvider: string
      * footer still credits the service by its own brand — it is a logo there, so
      * the two never appear as conflicting words on screen.
      *
-     * `Tvmaze` gets no such treatment, and the contrast is the point: uppercased
-     * it is "TVMAZE", still one readable word. Only a name whose camel case is
+     * `Tvmaze` and `Mediux` get no such treatment, and the contrast is the point:
+     * uppercased they are "TVMAZE" and "MEDIUX", each still one readable word. Only a name whose camel case is
      * carrying the reading is shortened, so this is not a general rule about
      * long names.
      *
@@ -47,6 +48,7 @@ enum PosterProvider: string
             self::TheTvdb => 'TVDB',
             self::Fanart => 'fanart.tv',
             self::Tvmaze => 'TVmaze',
+            self::Mediux => 'Mediux',
         };
     }
 

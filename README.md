@@ -587,11 +587,12 @@ Plex Posters shows what your own server already has for that item. Find Posters
 searches the internet for something new.
 
 **Why is "Find Posters" split into sections?**
-Each section is one of the services the search draws from — TMDB, TVDB,
-fanart.tv and TVmaze — with a count of what that service returned. They're not
-interchangeable: fanart.tv is where textless artwork tends to be, TMDB carries
-the most language variants, TVDB has a show's own artwork, and TVmaze is worth
-checking on a season, where it often holds an image none of the others do. The
+Each section is one of the services the search draws from (TMDB, TVDB,
+fanart.tv, TVmaze and Mediux), with a count of what that service returned. They're
+not interchangeable: fanart.tv is where textless artwork tends to be, TMDB carries
+the most language variants, TVDB has a show's own artwork, TVmaze is worth
+checking on a season, where it often holds an image none of the others do, and
+Mediux has posters made by its own community of artists, often as matching sets. The
 sections are always in the same order, so once you know where your preferred
 service sits it stays there. Whichever one you want, results within a section are
 still ranked best-first.
@@ -603,8 +604,8 @@ It only covers television. On a movie or a collection its section is simply
 absent — that's the expected result, not a failure, so nothing is reported.
 
 **What's the small link in the corner of each result?**
-It opens that service's own page for the show, season or film — TMDB, TheTVDB,
-fanart.tv or TVmaze — so you can see the artwork in context before you commit to
+It opens that service's own page for the show, season or film (or, on Mediux, the
+set the poster belongs to), so you can see the artwork in context before you commit to
 it. The same link appears under the full-screen preview, reading "View on TMDB"
 and so on.
 
@@ -615,6 +616,14 @@ For most services this is just a convenience. For some it isn't optional: TVmaze
 licenses its artwork under CC BY-SA, which asks that Marquee link back wherever it
 shows the image. Those links look the same as the rest, but they're the ones that
 have to be there.
+
+**Why do some posters name a person in the preview?**
+That's who made the poster. Mediux asks for its artists to be named, so opening a
+Mediux poster full screen shows its creator before you choose it.
+
+**A poster I picked was "too large"**
+Some artwork, on Mediux especially, is uploaded at very high quality. If a poster
+is over your limit, raise **Maximum upload size** in Settings and pick it again.
 
 **I want a poster back that I used to have**
 Use **Plex Posters**. Plex keeps every poster ever uploaded to an item and never

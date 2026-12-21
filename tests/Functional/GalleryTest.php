@@ -1428,7 +1428,10 @@ final class GalleryTest extends AppTestCase
         // Mediux URLs still work; the label just stops saying so, since the field
         // takes an image URL and nothing about that is Mediux-specific.
         self::assertStringContainsString('<label for="change-url">Image URL</label>', $body);
-        self::assertStringNotContainsString('Mediux', $body);
+        // Matched around the field rather than over the page, whose footer credits
+        // Mediux as one of the services Find Posters draws on.
+        self::assertDoesNotMatchRegularExpression('#<label for="change-url">[^<]*Mediux#i', $body);
+        self::assertDoesNotMatchRegularExpression('#<input[^>]*id="change-url"[^>]*Mediux#i', $body);
 
         // Escape has to unwind one layer at a time: this dialog, the confirm
         // dialog and the preview all listen on the window, so without the guard an
