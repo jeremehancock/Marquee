@@ -54,7 +54,7 @@ context: |
       Posters carry a `page` (where they came from — nearly all have one) and,
       separately, `attribution_required` (whether the licence compels that link
       to be shown — TVmaze only today). The two are not interchangeable. A third
-      field, `creator`, is a name that has to be shown with the poster (Mediux
+      field, `creator`, is a name the full-screen preview has to show (Mediux
       only today), with or without a `page`.
 
   Capability map. Every capability has a spec in openspec/specs/; a change

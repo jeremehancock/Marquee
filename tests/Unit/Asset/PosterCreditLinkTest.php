@@ -36,11 +36,11 @@ use PHPUnit\Framework\TestCase;
  * for a silent failure is to write it down somewhere that fails.
  *
  * A **creator's name** is a third thing again: some services require the person
- * who made a poster to be named with it. It is text, not a link, and is shown on
- * the presence of the name alone.
+ * who made a poster to be named with it. It is text, not a link, and is shown in the
+ * full-screen preview on the presence of the name alone.
  *
  * What this cannot catch is a *new* surface that displays a marked candidate
- * without its credit, or a creator's poster without their name. There are two surfaces today.
+ * without its credit, or a new way to apply a poster that skips the preview. There are two surfaces today.
  */
 final class PosterCreditLinkTest extends TestCase
 {
@@ -389,25 +389,15 @@ final class PosterCreditLinkTest extends TestCase
      * Shown exactly when there is a name. Any other condition is wrong for some
      * poster the source already sends: it does not mark these candidates as
      * requiring attribution, and a few have a creator but no page.
+     *
+     * It has to be visible text. A tooltip is never shown on touch.
      */
-    public function testTheCreatorIsNamedInTheGridOnThePresenceOfTheNameAlone(): void
-    {
-        $creator = $this->element('figcaption', 'find-item__creator');
-
-        self::assertStringContainsString('x-show="poster.creator"', $creator);
-        self::assertStringContainsString('x-text="\'By \' + poster.creator"', $creator);
-        self::assertStringNotContainsString(
-            'tooltip',
-            $creator,
-            'The name must be visible text. Tooltips are never shown on touch.',
-        );
-    }
-
     public function testTheCreatorIsNamedInThePreviewWithoutNeedingAPage(): void
     {
         $creator = $this->element('span', 'viewer__creator');
 
         self::assertStringContainsString('x-show="preview.creator"', $creator);
+        self::assertStringNotContainsString('tooltip', $creator);
         self::assertStringContainsString('x-text="\'Poster by \' + preview.creator"', $creator);
         self::assertStringContainsString(
             '<div class="viewer__source" x-show="preview.creator || preview.page"',

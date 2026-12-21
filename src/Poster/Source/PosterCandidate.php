@@ -27,7 +27,7 @@ final class PosterCandidate
      * - `attributionRequired` is an **obligation** — the supplying service's
      *   licence compels the link to be rendered. Not ours to revisit.
      * - `creator` is an **obligation too, for a name rather than a link**. When it
-     *   is present, that name is shown wherever the poster is offered.
+     *   is present, the full-screen preview names that person.
      *
      * Nearly every candidate carries a `page`; only a few are marked. Treating
      * the address as the trigger would assert a licence condition about artwork

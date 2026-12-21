@@ -2241,18 +2241,6 @@ h1 {
     text-decoration: none;
 }
 
-/* The name of the person who made the poster, under it. Some services require
-   that name wherever the poster is shown, so it is never shortened: a long one
-   wraps, breaking mid-word if it has to, because usernames often have no spaces
-   and a cell is only ~130px wide. */
-.find-item__creator {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.35;
-    text-align: center;
-    overflow-wrap: anywhere;
-}
-
 /* Shared by both tabs that stack grids under their own headings: Plex Posters
    (two fixed groups) and Find Posters (one section per supplying service).
    Scrolling belongs to the stack rather than to each grid — independently

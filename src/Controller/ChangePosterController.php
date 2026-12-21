@@ -301,7 +301,7 @@ final class ChangePosterController
         // offers it as provenance. `attributionRequired` marks the few whose
         // licence compels that link to be rendered, and is the only thing the
         // required credit is keyed on. `creator` is a person who has to be named
-        // with their poster, and the page shows it whenever it is there.
+        // with their poster, and the preview shows it whenever it is there.
         //
         // `source` stays off the payload, even though it would be the obvious
         // way to spot a TVmaze poster. Keying the credit on a provider name

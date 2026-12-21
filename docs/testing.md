@@ -271,10 +271,10 @@ collection should each have a **Mediux** section, last.
 
 | Mediux check | Expected |
 | --- | --- |
-| Results grid | **Every** Mediux poster has "By" and its creator's name under it. A poster without one is worth blocking a release for, because Mediux requires it |
-| A long name | Wraps onto a second line. Never cut off with "…" |
-| Full-screen preview | "Poster by" and the name, beside "View on Mediux", still there at the confirm step |
-| A Mediux poster with no corner badge | Fine. A few belong to no set, so there is nothing to link to. The name must still be there |
+| Results grid | No creators' names. They are shown in the preview, which every poster passes through before it can be used |
+| A long name in the preview | Wraps onto a second line. Never cut off with "…" |
+| Full-screen preview | **Every** Mediux poster shows "Poster by" and its creator's name, beside "View on Mediux", still there at the confirm step. A missing name is worth blocking a release for, because Mediux requires it |
+| A Mediux poster with no corner badge | Fine. A few belong to no set, so there is nothing to link to. The preview must still name the creator |
 | A TMDB poster previewed after a Mediux one | No creator's name |
 | Mediux posters on an old browser | Still appear, more slowly. Their thumbnails are AVIF, so Marquee falls back to the full image |
 

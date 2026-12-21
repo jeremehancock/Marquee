@@ -29,7 +29,7 @@ This footer credit stands for the set of services Marquee draws on. It does not
 discharge an attribution a licence attaches to an individual image — that is
 carried, for the subset of candidates the poster source marks as requiring it, by
 the per-candidate credit specified under `poster-sources`. Nor does it stand in for
-a creator's name, which is shown with each candidate that carries one. They coexist:
+a creator's name, which the full-screen preview shows for each candidate that has one. They coexist:
 none replaces another, and crediting a service here SHALL NOT be treated as
 having credited any particular poster it supplied.
 

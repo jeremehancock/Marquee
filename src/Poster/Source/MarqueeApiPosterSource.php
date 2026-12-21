@@ -28,8 +28,8 @@ use Throwable;
  * licence compels that link to be shown. The endpoint sent only the licensed
  * subset a `page` at one point, which made presence and obligation the same
  * thing — they are not, and candidates() keeps them apart deliberately. `creator`
- * is the third: a name that has to be shown with the poster, whether or not there
- * is a link to go with it.
+ * is the third: a name that has to be shown when the poster is previewed, whether
+ * or not there is a link to go with it.
  */
 final class MarqueeApiPosterSource implements PosterSource
 {

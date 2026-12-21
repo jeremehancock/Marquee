@@ -10,10 +10,10 @@ Do not push group 1 without group 2 and task 3.2. On its own it would show Mediu
 
 ## 2. Show it
 
-- [x] 2.1 Show "By {creator}" under each poster in the Find Posters grid in `gallery.html.twig`, only when `poster.creator` is set, wrapping long names. Verify with a test in `PosterCreditLinkTest` that the condition is `poster.creator` alone and the name is visible text, not a tooltip. Add `mediux` to that file's list of service names the page must not contain.
+- [x] 2.1 Keep creators' names out of the Find Posters grid, which the owner decided after trying them there on `:dev` (design Decision 4). Verify with a test that every grid poster opens the preview. Add `mediux` to `PosterCreditLinkTest`'s list of service names the page must not contain.
 - [x] 2.2 Pass the creator to `openPreview()`, clear it in `closePreview()`, and show "Poster by {creator}" in the preview bar, outside the part that the confirm step swaps out. Verify with a test that it does not depend on `preview.page`, and in a browser that the name adds no movement when the confirm step opens. (The image already shifts 22px there, with or without a name. That is not part of this change.)
 - [x] 2.3 Make a grid cell try `poster.url` once when its small image fails and the two differ. Verify with a test on the markup, and in a browser by blocking `*.avif` requests: the full images should appear, and with both blocked the shimmer should stop.
-- [x] 2.4 Add a rule to `CLAUDE.md` beside the `page` / `attribution_required` one: any new place that shows a candidate must show its creator, based only on the name being present. Verify that it matches the final markup.
+- [x] 2.4 Add a rule to `CLAUDE.md` beside the `page` / `attribution_required` one: the preview must name the creator, based only on the name being present, and any new way to apply a candidate must do the same. Verify that it matches the final markup.
 
 ## 3. Name Mediux
 
@@ -26,14 +26,14 @@ Do not push group 1 without group 2 and task 3.2. On its own it would show Mediu
 ## 4. Docs
 
 - [x] 4.1 Update the README's Find Posters answers: list Mediux, say what it is good for, explain the creator's name, and say that a very large poster may need a higher file size limit, using that setting's on-screen name. Verify by searching the README for every place that lists the services.
-- [x] 4.2 Update the Find Posters section of `docs/testing.md`: v3, the five-section order, a Mediux check for each media type, creators' names in the grid and preview, and *Dune* (2021) as the check that no service is cut off. Verify by following it in 5.2.
+- [x] 4.2 Update the Find Posters section of `docs/testing.md`: v3, the five-section order, a Mediux check for each media type, creators' names in the preview, and *Dune* (2021) as the check that no service is cut off. Verify by following it in 5.2.
 - [x] 4.3 Update the poster API paragraph and the capability map in `openspec/config.yaml`. Verify that nothing there still says v2 or lists only four services.
 
 ## 5. Check the whole thing
 
 - [x] 5.1 Run `composer test`, `composer stan` and `composer cs`. All three must pass.
-- [x] 5.2 Run Marquee against the live service and search a movie, a show, a season and a collection. Every Mediux poster names its creator in the grid and the preview, *Dune* (2021) has TMDB, TVDB, fanart.tv and Mediux sections, and there is no "Other" section.
-- [ ] 5.3 On the `:dev` image, apply a Mediux poster to a linked item, and confirm that it appears in Plex and is locked. (Saving one in Marquee was checked locally with an unlinked poster.)
+- [x] 5.2 Run Marquee against the live service and search a movie, a show, a season and a collection. Every Mediux poster names its creator in the preview, *Dune* (2021) has TMDB, TVDB, fanart.tv and Mediux sections, and there is no "Other" section.
+- [x] 5.3 On the `:dev` image, apply a Mediux poster to a linked item, and confirm that it appears in Plex and is locked. (Saving one in Marquee was checked locally with an unlinked poster.)
 
 ## Workflow follow-up
 

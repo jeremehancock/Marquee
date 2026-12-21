@@ -2,18 +2,11 @@
 
 ## ADDED Requirements
 
-### Requirement: A candidate's creator is always named with it
-Where the poster source names the creator of a candidate, the system SHALL show
-that name as visible text with the candidate, both in the results grid and in the
-full-screen preview. The name SHALL be shown in full, and SHALL NOT be available
-only through a tooltip. If the name cannot be shown, the candidate SHALL NOT be
-shown either.
-
-#### Scenario: The creator is named in the results
-- **WHEN** a user views Find Posters results containing a candidate whose creator
-  the source named
-- **THEN** that creator's name is visible with that candidate, without hovering
-  or opening it
+### Requirement: A candidate's creator is named before it can be used
+Where the poster source names the creator of a candidate, the full-screen preview
+SHALL show that name as visible text, in full, and SHALL NOT offer it only through
+a tooltip. A candidate SHALL NOT be applied by any route that does not show the
+name first. The results grid is not required to show it.
 
 #### Scenario: The creator is named in the full-screen preview
 - **WHEN** a user opens the full-screen preview of a candidate whose creator the
@@ -21,8 +14,13 @@ shown either.
 - **THEN** the preview shows that creator's name, and keeps showing it while the
   user is asked to confirm the change
 
+#### Scenario: The preview cannot be skipped
+- **WHEN** a user chooses a candidate from the results grid
+- **THEN** the full-screen preview opens, and the candidate can be applied only
+  from there
+
 #### Scenario: A long name is not cut off
-- **WHEN** a creator's name is wider than the candidate it belongs to
+- **WHEN** a creator's name is wider than the space beside the link
 - **THEN** the name wraps onto another line rather than being shortened
 
 #### Scenario: Previewing a second candidate
@@ -31,7 +29,7 @@ shown either.
 - **THEN** the second preview shows no creator's name
 
 ### Requirement: Naming a creator depends only on the name being present
-The system SHALL decide whether to show a creator's name from whether the
+The system SHALL decide whether the preview shows a creator's name from whether the
 candidate carries one. It SHALL NOT decide from which service supplied the
 candidate, whether it carries a source address, or whether it is marked as
 requiring attribution. A candidate with no named creator SHALL show no creator

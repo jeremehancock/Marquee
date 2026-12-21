@@ -10,7 +10,7 @@ Mediux asks for one thing in return: the creator's name has to be shown with the
 
 - Find Posters searches **v3** of the poster search service instead of v2. The request is otherwise the same, and v2 stays available.
 - **Mediux** appears as its own section in Find Posters and as a fifth logo in the "Posters provided by" credit. It comes last in both, so no existing section moves.
-- A poster that names its **creator** shows that name under it in the results and again in the full-screen preview. This depends on the poster carrying a name, never on which service sent it.
+- A poster that names its **creator** shows that name in the full-screen preview, which every poster passes through before it can be used. This depends on the poster carrying a name, never on which service sent it.
 - Marquee asks for **up to 500 posters** instead of accepting the service's default of 200. Today the cut-off silently removes whole services from popular titles. On v3 with the default, *Dune* (2021) shows no TVDB or fanart.tv posters at all, although they exist. Adding Mediux without this would push out more.
 - When a browser cannot show a result's small image, Marquee tries the full-size one. Mediux's small images use AVIF, a newer format that older browsers cannot open.
 

@@ -27,7 +27,7 @@ v2 has the same problem today: *Dune* already loses fanart.tv, and *Game of Thro
 
 **Goals:**
 
-- No released version shows a Mediux poster without its creator's name.
+- No released version lets a Mediux poster be applied without naming its creator first.
 - Adding the next service stays a server-side change, with no service named in the page.
 
 **Non-Goals:**
@@ -59,11 +59,15 @@ Once applied, a poster becomes the user's own library artwork, in Marquee and in
 
 This is a reading of Mediux's rule ("wherever you show a creator's artwork"), not something Mediux has confirmed. The owner should confirm it when reviewing. If Mediux wants more, that is a separate change to `poster-library` and `poster-wall`.
 
-### Decision 4: A caption below the poster, which wraps
+### Decision 4: The name is in the preview, not the grid
 
-The grid shows "By Ikonok" under the image, and the preview shows "Poster by Ikonok" on the same line as the "View on Mediux" link, so the bar is no taller than before and the poster keeps its size. Below the image it covers no artwork and cannot collide with the corner badge.
+The preview shows "Poster by Ikonok" on the same line as the "View on Mediux" link, so the bar is no taller than before and the poster keeps its size. It is the only way to apply a poster, so nobody can use one without seeing who made it.
 
-It wraps instead of being shortened with "…", because a shortened name would need a tooltip to complete it. The name is set with `x-text`, which treats it as plain text, so a username cannot inject markup.
+The first build also put "By Ikonok" under each poster in the grid. The owner tried it on `:dev` and decided that the preview is enough.
+
+*Trade-off:* Mediux's rule says to show the name "wherever you show a creator's artwork", and read strictly that includes the grid. This is the owner's reading of it. If Mediux asks for more, the name is already in the page's data, so putting it back is a caption and a style rule.
+
+The name wraps instead of being shortened with "…", because a shortened name would need a tooltip to complete it. It is set with `x-text`, which treats it as plain text, so a username cannot inject markup.
 
 ### Decision 5: Mediux goes last
 

@@ -366,15 +366,6 @@
                                                    :aria-label="'Open this poster\'s page on ' + section.label"
                                                    :data-tooltip="'View on ' + section.label">↗</a>
                                             </div>
-                                            {# The person who made this poster, where the service requires
-                                               them to be named. Shown whenever there is a name and for no
-                                               other reason: not by service, and not by whether there is a
-                                               link, since a poster can have a creator and no page.
-
-                                               Visible text rather than a tooltip, which touch users never
-                                               see. It wraps instead of being cut short for the same reason. #}
-                                            <figcaption class="find-item__creator" x-show="poster.creator" x-cloak
-                                                        x-text="'By ' + poster.creator"></figcaption>
                                         </figure>
                                     </template>
                                 </div>
@@ -436,7 +427,11 @@
                Above the actions, not among them. It is not a choice about this
                poster — the row below is — and it stays put through the confirm
                step, which swaps that row out from under it. #}
-            {# The creator's name sits beside that link but does not depend on it. It
+            {# The person who made the poster, where the service requires them to be
+               named. It is named here and not in the grid, because no poster can be
+               used without passing through this preview.
+
+               The name sits beside the link but does not depend on it. It
                is an obligation where the link is a choice, and some posters have a
                creator and no page. They share a line so the bar is no taller with
                both, which would leave less room for the poster. #}

@@ -617,10 +617,9 @@ licenses its artwork under CC BY-SA, which asks that Marquee link back wherever 
 shows the image. Those links look the same as the rest, but they're the ones that
 have to be there.
 
-**Why do some results have a name under them?**
-That's the person who made the poster. Mediux asks for its artists to be named
-wherever you're offered their work, so each Mediux poster shows its creator, both
-in the results and in the full-screen preview.
+**Why do some posters name a person in the preview?**
+That's who made the poster. Mediux asks for its artists to be named, so opening a
+Mediux poster full screen shows its creator before you choose it.
 
 **A poster I picked was "too large"**
 Some artwork, on Mediux especially, is uploaded at very high quality. If a poster
