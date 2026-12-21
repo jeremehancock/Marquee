@@ -146,6 +146,17 @@ GitHub Release that powers the in-app update notice. Don't edit it outside
   that shows a marked candidate without its credit. Same hazard shape as the
   bullet above, same reason it is here. Adding a third such surface means
   rendering the credit there too, not deciding it does not apply.
+- **A candidate that names a `creator` shows that name wherever it is offered,
+  and the name being present is the whole condition.** Mediux requires its
+  artists to be named, and is the only service sending `creator` today. It is a
+  third fact beside the two above, and neither can stand in for it: these
+  candidates are not marked `attribution_required` (what is owed is a name, not a
+  link), and a few have no `page`, so a name tied to either would go missing on
+  real posters. Never key it on the service. The name is visible text and wraps:
+  a tooltip never reaches a touch user, and a shortened name would need one. It is
+  shown in the Find Posters grid and the full-screen preview, and
+  `PosterCreditLinkTest` pins both, but it cannot catch a *new* surface that
+  offers a candidate without it.
 - **A control is switched off with `aria-disabled`, never the `disabled`
   attribute, and every such binding needs a guard at the action.** The attribute
   drops a control out of the tab order, so a keyboard user is not told it is

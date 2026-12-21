@@ -159,7 +159,7 @@ final class ChangePosterTest extends AppTestCase
     }
 
     /**
-     * @return array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool}>}>, error: string|null, partial: bool}
+     * @return array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool}
      */
     private function findPosters(FakePosterSource $source): array
     {
@@ -174,7 +174,7 @@ final class ChangePosterTest extends AppTestCase
         $payload = json_decode((string) $response->getBody(), true);
         self::assertIsArray($payload);
 
-        /** @var array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool}>}>, error: string|null, partial: bool} $payload */
+        /** @var array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool} $payload */
         return $payload;
     }
 
@@ -182,9 +182,9 @@ final class ChangePosterTest extends AppTestCase
      * Every candidate across every section, in the order the page will show
      * them.
      *
-     * @param array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool}>}>, error: string|null, partial: bool} $payload
+     * @param array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool} $payload
      *
-     * @return list<array{url: string, thumb: string, page: string|null, attributionRequired: bool}>
+     * @return list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>
      */
     private function allPosters(array $payload): array
     {
@@ -212,12 +212,12 @@ final class ChangePosterTest extends AppTestCase
         self::assertSame([
             [
                 'label' => 'TMDB',
-                'posters' => [['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a-t.jpg', 'page' => null, 'attributionRequired' => false]],
+                'posters' => [['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a-t.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null]],
             ],
             [
                 'label' => 'fanart.tv',
                 // No thumb from fanart.tv, so the grid image falls back to the full URL.
-                'posters' => [['url' => 'https://img/b.jpg', 'thumb' => 'https://img/b.jpg', 'page' => null, 'attributionRequired' => false]],
+                'posters' => [['url' => 'https://img/b.jpg', 'thumb' => 'https://img/b.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null]],
             ],
         ], $payload['sections']);
     }
@@ -227,9 +227,10 @@ final class ChangePosterTest extends AppTestCase
      * the next, so it is pinned against a source that returns them in another
      * order entirely.
      */
-    public function testFindPostersSectionsAreOrderedTmdbThenTheTvdbThenFanartThenTvmaze(): void
+    public function testFindPostersSectionsAreOrderedTmdbThenTheTvdbThenFanartThenTvmazeThenMediux(): void
     {
         $source = $this->fakeSource(PosterSearchResult::found([
+            new PosterCandidate('https://img/mediux.jpg', source: 'mediux', creator: 'Ikonok'),
             new PosterCandidate('https://img/tvmaze.jpg', source: 'tvmaze'),
             new PosterCandidate('https://img/fanart.jpg', source: 'fanart.tv'),
             new PosterCandidate('https://img/tvdb.jpg', source: 'thetvdb'),
@@ -239,7 +240,7 @@ final class ChangePosterTest extends AppTestCase
         $payload = $this->findPosters($source);
 
         self::assertSame(
-            ['TMDB', 'TVDB', 'fanart.tv', 'TVmaze'],
+            ['TMDB', 'TVDB', 'fanart.tv', 'TVmaze', 'Mediux'],
             array_column($payload['sections'], 'label'),
         );
     }
@@ -262,7 +263,7 @@ final class ChangePosterTest extends AppTestCase
         $payload = $this->findPosters($source);
 
         self::assertSame(
-            ['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a.jpg', 'page' => null, 'attributionRequired' => false],
+            ['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null],
             $payload['sections'][0]['posters'][0],
         );
     }
@@ -307,6 +308,24 @@ final class ChangePosterTest extends AppTestCase
         self::assertSame(
             [false, false, true, true],
             array_column($posters, 'attributionRequired'),
+        );
+    }
+
+    /**
+     * The name travels whoever supplied the poster, and with or without a page:
+     * the page shows it on presence alone, so it has to arrive on the same terms.
+     */
+    public function testFindPostersPublishesTheCreatorForAnySupplyingService(): void
+    {
+        $source = $this->fakeSource(PosterSearchResult::found([
+            new PosterCandidate('https://img/tmdb.jpg', source: 'tmdb', page: 'https://www.themoviedb.org/movie/603'),
+            new PosterCandidate('https://img/known.jpg', source: 'mediux', creator: 'Ikonok'),
+            new PosterCandidate('https://img/later.jpg', source: 'some-service-added-later', creator: 'tallinex'),
+        ]));
+
+        self::assertSame(
+            [null, 'Ikonok', 'tallinex'],
+            array_column($this->allPosters($this->findPosters($source)), 'creator'),
         );
     }
 

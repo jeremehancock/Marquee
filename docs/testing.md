@@ -238,23 +238,24 @@ Open **Change poster → Find Posters** on two or three items with good coverage
 
 | Check | Expected |
 | --- | --- |
-| Section order | **TMDB**, then **TVDB**, then **fanart.tv**, then **TVmaze** — the same order every time, and the same order as the provider logos in the footer |
+| Section order | **TMDB**, then **TVDB**, then **fanart.tv**, then **TVmaze**, then **Mediux**: the same order every time, and the same order as the provider logos in the footer |
 | Section headings | Each names its service and carries a count of its own candidates |
 | Total | There is none, by design — only per-section counts |
 | A service with no artwork for the item | No heading, no empty gap |
 | Scrolling a long section | The heading stays pinned while its own posters pass behind it, and leaves with them |
+| *Dune* (2021) | TMDB, TVDB, fanart.tv and Mediux all have a section. If any is missing, the search has stopped asking for the full 500 results |
 | An **Other** section | Should never appear. If it does, the source has added a provider — see below |
 | Applying a candidate | Works identically from any section |
 
-### The v2 endpoint and TVmaze
+### The v3 endpoint, TVmaze and Mediux
 
-Marquee calls the poster source's **v2** endpoint, which adds TVmaze as a fourth
-service. TVmaze covers **television only**, so the four media types are four
+Marquee calls the poster source's **v3** endpoint. Two of its services need
+checks of their own. TVmaze covers **television only**, so the four media types are four
 different checks — and two of them pass by showing nothing.
 
 | Search | Expected |
 | --- | --- |
-| A **show** | A **TVmaze** section, last, typically 14-45 candidates |
+| A **show** | A **TVmaze** section, after fanart.tv, typically 14-45 candidates |
 | A **season** | A **TVmaze** section holding **one** poster — often artwork no other service has, which is the main reason the service is here |
 | A **movie** | **No TVmaze section, and no error or warning.** This is the pass condition |
 | A **collection** | Same as a movie — absent and silent |
@@ -265,6 +266,18 @@ responses partial. If a movie search ever shows a warning line mentioning
 missing results, *that* is the finding — it means something started reading the
 providers map.
 
+**Mediux covers all four media types**, so a well-known movie, show, season and
+collection should each have a **Mediux** section, last.
+
+| Mediux check | Expected |
+| --- | --- |
+| Results grid | **Every** Mediux poster has "By" and its creator's name under it. A poster without one is worth blocking a release for, because Mediux requires it |
+| A long name | Wraps onto a second line. Never cut off with "…" |
+| Full-screen preview | "Poster by" and the name, beside "View on Mediux", still there at the confirm step |
+| A Mediux poster with no corner badge | Fine. A few belong to no set, so there is nothing to link to. The name must still be there |
+| A TMDB poster previewed after a Mediux one | No creator's name |
+| Mediux posters on an old browser | Still appear, more slowly. Their thumbnails are AVIF, so Marquee falls back to the full image |
+
 **Every candidate links back to where it came from**, in two places: a corner
 badge on the poster in the results grid, and a line under the full-screen
 preview. Both open the supplying service's own page for that show, season or
@@ -273,7 +286,7 @@ film, in a new tab.
 Check all of these:
 
 - Every poster with a source page carries the corner badge — TMDB, TheTVDB,
-  fanart.tv and TVmaze alike. **TVmaze posters must never be the only ones
+  fanart.tv, TVmaze and Mediux alike. **TVmaze posters must never be the only ones
   without it.**
 - The badge opens that service's page in a new tab.
 - **The badge is plainly visible against every poster**, including bright and
@@ -312,7 +325,8 @@ one case added to `App\Poster\Source\PosterProvider` — no client change.
 appears when `TVDB_API_KEY` is set on tvtime.dev; without it the service
 reports that provider as `skipped` and simply returns fewer candidates. An absent
 TVDB section is not, on its own, a Marquee bug. **TVmaze** is not shortened, and
-the contrast is deliberate: "TVMAZE" is still one readable word uppercased.
+the contrast is deliberate: "TVMAZE" is still one readable word uppercased, and so
+is "MEDIUX".
 
 ---
 

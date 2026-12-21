@@ -13,18 +13,21 @@ namespace App\Poster\Source;
  * omits a score or language on a large share of its own posters. TVmaze reports
  * neither a score nor a language at all, and a TVmaze *season* poster reports no
  * dimensions either — so a candidate carrying `url`, `thumb` and `page` and
- * nothing else is a real response, not a malformed one.
+ * nothing else is a real response, not a malformed one. Mediux never reports a
+ * score, and a few of its posters have a creator but no page.
  */
 final class PosterCandidate
 {
     /**
-     * The two fields below look alike and are not. Keeping them apart is the
-     * whole point:
+     * Three fields below look alike and are not. Keeping them apart is the whole
+     * point:
      *
      * - `page` is **provenance** — where this poster came from. Showing it is a
      *   product decision, ours to make and ours to revisit.
      * - `attributionRequired` is an **obligation** — the supplying service's
      *   licence compels the link to be rendered. Not ours to revisit.
+     * - `creator` is an **obligation too, for a name rather than a link**. When it
+     *   is present, that name is shown wherever the poster is offered.
      *
      * Nearly every candidate carries a `page`; only a few are marked. Treating
      * the address as the trigger would assert a licence condition about artwork
@@ -44,6 +47,10 @@ final class PosterCandidate
      *                                  supplied the candidate, so a service
      *                                  licensed this way later is credited with
      *                                  no change here.
+     * @param ?string $creator the person who made this poster, sent only when the
+     *                         service requires them to be named. Its presence is
+     *                         the whole trigger: such a candidate is not marked
+     *                         `attributionRequired`, and may have no `page`.
      */
     public function __construct(
         public readonly string $url,
@@ -55,6 +62,7 @@ final class PosterCandidate
         public readonly ?float $score = null,
         public readonly ?string $page = null,
         public readonly bool $attributionRequired = false,
+        public readonly ?string $creator = null,
     ) {
     }
 

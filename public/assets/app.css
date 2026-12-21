@@ -660,9 +660,9 @@ body {
     text-decoration: none;
 }
 
-/* The four marks have very different aspect ratios (TMDB is a wide wordmark at
+/* The five marks have very different aspect ratios (TMDB is a wide wordmark at
    7.6:1, TheTVDB is nearly square at 1.9:1, fanart.tv and TVmaze sit between at
-   5:1 and 3.2:1), so each gets the height that makes them read as one row.
+   5:1 and 3.2:1, and Mediux is a bare symbol at 2.3:1), so each gets the height that makes them read as one row.
    Width follows from the intrinsic ratio. */
 .attribution__logo {
     display: block;
@@ -683,6 +683,12 @@ body {
 
 .attribution__logo--tvmaze {
     height: 22px;
+}
+
+/* Shorter than its neighbours because it is solid white with nothing around it,
+   so it carries more weight for its size than the outlined or lettered marks. */
+.attribution__logo--mediux {
+    height: 18px;
 }
 
 /* Optical correction, not a spacing change: the gap either side of TVmaze is the
@@ -2235,6 +2241,18 @@ h1 {
     text-decoration: none;
 }
 
+/* The name of the person who made the poster, under it. Some services require
+   that name wherever the poster is shown, so it is never shortened: a long one
+   wraps, breaking mid-word if it has to, because usernames often have no spaces
+   and a cell is only ~130px wide. */
+.find-item__creator {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 /* Shared by both tabs that stack grids under their own headings: Plex Posters
    (two fixed groups) and Find Posters (one section per supplying service).
    Scrolling belongs to the stack rather than to each grid — independently
@@ -2902,6 +2920,21 @@ h1 {
     min-height: 96px;
 }
 
+/* Who made the poster and where it came from, on one line above the actions.
+   Wraps only when a long name leaves no room for the link. */
+.viewer__source {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
+    font-size: 13px;
+}
+
+.viewer__creator {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
 /* The credit for a poster whose source requires a link back. Deliberately not
    styled as a .btn: it leaves the app, while every button in this bar acts on
    the poster, and one that looked like the others would be pressed by someone
@@ -3287,13 +3320,13 @@ h1 {
         display: none;
     }
 
-    /* The tray is narrower than the page — roughly 288px inside its padding on a
-       320px phone — and four logos no longer fit across it: with gaps they come
-       to ~349px against the ~278px the first three occupy. They are therefore
+    /* The tray is narrower than the page (roughly 288px inside its padding on a
+       320px phone) and five logos do not fit across it: with gaps they come
+       to ~393px against the ~276px the first three occupy. They are therefore
        allowed to wrap, which .attribution__logos already does (flex-wrap plus a
        centred main axis). At 320px that puts TMDB, TVDB and fanart.tv on one line
-       and TVmaze centred beneath them; a little more width and all four share a
-       line again.
+       and TVmaze and Mediux centred beneath them. Only the widest phones have
+       room for all five on one line.
 
        That is the deliberate trade. Shrinking them enough to hold one line was
        tried when there were three and fanart.tv already set the floor there;
@@ -3320,11 +3353,15 @@ h1 {
         height: 18px;
     }
 
+    .attribution__logo--mediux {
+        height: 15px;
+    }
+
     /* The same optical run-in, rescaled: 16/253 of an 18px mark is ~3.6px.
 
-       It earns its place on the wider phones where all four marks still share a
-       line (they total ~349px). At the narrowest, TVmaze wraps alone and the
-       offset merely shifts a centred item by half of itself — 1.5px, which
+       It earns its place on the wider phones, where TVmaze still follows
+       fanart.tv on the same line. Where TVmaze starts the second line instead,
+       the offset merely shifts that centred pair by half of itself, 1.5px, which
        nobody sees, and not worth a query to switch off. */
     .attribution__logos a:has(.attribution__logo--tvmaze) {
         margin-inline-start: -3px;

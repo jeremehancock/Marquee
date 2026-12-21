@@ -103,11 +103,37 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source = $this->source([$this->ok([['url' => 'https://img/a.jpg']])]);
         $source->find(new PosterQuery('The Matrix', PlexMediaType::Movie, year: 1999));
 
-        self::assertStringStartsWith('https://tvtime.dev/marquee/api/v2/posters?', $this->sentUri());
+        self::assertStringStartsWith('https://tvtime.dev/marquee/api/v3/posters?', $this->sentUri());
         self::assertSame(
-            ['q' => 'The Matrix', 'type' => 'movie', 'year' => '1999'],
+            ['q' => 'The Matrix', 'type' => 'movie', 'limit' => '500', 'year' => '1999'],
             $this->sentQuery(),
         );
+    }
+
+    /**
+     * Without the limit the endpoint returns 200, and on a popular title that
+     * leaves whole services out with nothing in the response to say so.
+     */
+    #[DataProvider('mediaTypes')]
+    public function testEverySearchAsksForTheLargestResult(PlexMediaType $type): void
+    {
+        $source = $this->source([$this->ok([['url' => 'https://img/a.jpg']])]);
+        $source->find(new PosterQuery('Dune', $type, seasonNumber: $type === PlexMediaType::Season ? 1 : null));
+
+        self::assertSame('500', $this->sentQuery()['limit'] ?? null);
+    }
+
+    /**
+     * @return list<array{PlexMediaType}>
+     */
+    public static function mediaTypes(): array
+    {
+        return [
+            [PlexMediaType::Movie],
+            [PlexMediaType::Show],
+            [PlexMediaType::Season],
+            [PlexMediaType::Collection],
+        ];
     }
 
     public function testMakesExactlyOneRequestWithNoTimeSync(): void
@@ -161,7 +187,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('Breaking Bad - Season 2', PlexMediaType::Season, seasonNumber: 2));
 
         self::assertSame(
-            ['q' => 'Breaking Bad', 'type' => 'season', 'season' => '2'],
+            ['q' => 'Breaking Bad', 'type' => 'season', 'limit' => '500', 'season' => '2'],
             $this->sentQuery(),
         );
     }
@@ -182,7 +208,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('Breaking Bad - Season 3', PlexMediaType::Season));
 
         self::assertSame(
-            ['q' => 'Breaking Bad', 'type' => 'season', 'season' => '3'],
+            ['q' => 'Breaking Bad', 'type' => 'season', 'limit' => '500', 'season' => '3'],
             $this->sentQuery(),
         );
     }
@@ -253,7 +279,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('Spider-Noir B&W', PlexMediaType::Movie, year: 2026, tmdbId: '603'));
 
         self::assertSame(
-            ['q' => 'Spider-Noir B&W', 'type' => 'movie', 'year' => '2026', 'tmdb_id' => '603'],
+            ['q' => 'Spider-Noir B&W', 'type' => 'movie', 'limit' => '500', 'year' => '2026', 'tmdb_id' => '603'],
             $this->sentQuery(),
             'q stays required and year stays unconditional; the year feeds the title fallback when the id is unknown',
         );
@@ -315,7 +341,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('Breaking Bad - Season 2', PlexMediaType::Season, seasonNumber: 2, tmdbId: '1396'));
 
         self::assertSame(
-            ['q' => 'Breaking Bad', 'type' => 'season', 'season' => '2', 'tmdb_id' => '1396'],
+            ['q' => 'Breaking Bad', 'type' => 'season', 'limit' => '500', 'season' => '2', 'tmdb_id' => '1396'],
             $this->sentQuery(),
             'a season is addressed as its show plus a season number; there is no season-level id',
         );
@@ -345,7 +371,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
         $source->find(new PosterQuery('The Office - Season 2', PlexMediaType::Season, seasonNumber: 2, year: 2005, tmdbId: '2316'));
 
         self::assertSame(
-            ['q' => 'The Office', 'type' => 'season', 'season' => '2', 'year' => '2005', 'tmdb_id' => '2316'],
+            ['q' => 'The Office', 'type' => 'season', 'limit' => '500', 'season' => '2', 'year' => '2005', 'tmdb_id' => '2316'],
             $this->sentQuery(),
             'the year is not suppressed because an id is present; it is what rescues the title fallback',
         );
@@ -652,7 +678,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
     }
 
     /**
-     * The real shape of a TVmaze season poster, taken from the live v2 endpoint:
+     * The real shape of a TVmaze season poster, taken from the live endpoint:
      * a url, a thumb, a source and a page, and **nothing else**. No dimensions,
      * no language, no score.
      *
@@ -771,6 +797,62 @@ final class MarqueeApiPosterSourceTest extends TestCase
     }
 
     /**
+     * The shape of a Mediux poster on the live v3 endpoint: a creator, and
+     * neither a score nor the attribution marking.
+     */
+    public function testReadsTheCreatorWithoutMarkingTheCandidate(): void
+    {
+        $response = $this->ok([[
+            'url' => 'https://img.mediux.io/assets/original/x.png',
+            'thumb' => 'https://img.mediux.io/assets/w300/x.avif',
+            'source' => 'mediux',
+            'creator' => 'Ikonok',
+            'page' => 'https://mediux.io/sets/29638',
+        ]]);
+
+        $candidate = $this->source([$response])->find(new PosterQuery('The Matrix', PlexMediaType::Movie))->candidates[0];
+
+        self::assertSame('Ikonok', $candidate->creator);
+        self::assertSame('https://mediux.io/sets/29638', $candidate->page);
+        self::assertFalse($candidate->attributionRequired);
+    }
+
+    /**
+     * A poster in no set has no page to link to, and its creator still has to be
+     * named.
+     */
+    public function testACreatorDoesNotNeedAPage(): void
+    {
+        $response = $this->ok([['url' => 'https://img/a.png', 'source' => 'mediux', 'creator' => 'Ikonok']]);
+
+        $candidate = $this->source([$response])->find(new PosterQuery('Dune', PlexMediaType::Movie))->candidates[0];
+
+        self::assertSame('Ikonok', $candidate->creator);
+        self::assertNull($candidate->page);
+    }
+
+    /**
+     * @return list<array{array<string, mixed>}>
+     */
+    public static function unusableCreators(): array
+    {
+        return [[[]], [['creator' => null]], [['creator' => '']], [['creator' => 42]], [['creator' => ['name' => 'x']]]];
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    #[DataProvider('unusableCreators')]
+    public function testAnUnusableCreatorIsReadAsNone(array $fields): void
+    {
+        $response = $this->ok([['url' => 'https://img/a.jpg', 'source' => 'tmdb'] + $fields]);
+
+        $result = $this->source([$response])->find(new PosterQuery('Dune', PlexMediaType::Movie));
+
+        self::assertNull($result->candidates[0]->creator);
+    }
+
+    /**
      * An obligation has to have somewhere to point. A marked candidate with no
      * address would render as a link to nothing, so the pairing is asserted here
      * rather than left to the template to cope with.
@@ -802,7 +884,7 @@ final class MarqueeApiPosterSourceTest extends TestCase
     /**
      * A television-only service answering a movie search reports `no_data`, and
      * the endpoint does **not** mark the response partial — verified against the
-     * live v2 endpoint, where a movie comes back `success: true` with no `code`
+     * live endpoint, where a movie comes back `success: true` with no `code`
      * at all and `tvmaze: no_data` in the providers map.
      *
      * That has to read to the user exactly as it did before the service existed:

@@ -61,34 +61,35 @@ final class PosterSearchResultSectionsTest extends TestCase
     public function testSectionOrderIsFixedRegardlessOfArrivalOrder(): void
     {
         $result = $this->sectionsFor([
+            $this->candidate('https://img/mediux.jpg', 'mediux'),
             $this->candidate('https://img/tvmaze.jpg', 'tvmaze'),
             $this->candidate('https://img/fanart.jpg', 'fanart.tv'),
             $this->candidate('https://img/tvdb.jpg', 'thetvdb'),
             $this->candidate('https://img/tmdb.jpg', 'tmdb'),
         ]);
 
-        self::assertSame(['TMDB', 'TVDB', 'fanart.tv', 'TVmaze'], $this->labels($result));
+        self::assertSame(['TMDB', 'TVDB', 'fanart.tv', 'TVmaze', 'Mediux'], $this->labels($result));
     }
 
     /**
-     * TVmaze is the last named service, so an unrecognised one has to sort after
-     * it — not merely after the three that predate it. The trailing section is
+     * Mediux is the last named service, so an unrecognised one has to sort after
+     * it — not merely after the ones that predate it. The trailing section is
      * defined as following *every* named section, and adding a provider is
      * exactly the moment that could quietly stop being true.
      */
     public function testTheTrailingSectionFollowsEveryNamedServiceIncludingTheLast(): void
     {
         $result = $this->sectionsFor([
-            $this->candidate('https://img/new.jpg', 'mediux'),
-            $this->candidate('https://img/tvmaze.jpg', 'tvmaze'),
+            $this->candidate('https://img/new.jpg', 'some-service-added-later'),
+            $this->candidate('https://img/mediux.jpg', 'mediux'),
             $this->candidate('https://img/tmdb.jpg', 'tmdb'),
         ]);
 
-        self::assertSame(['TMDB', 'TVmaze', PosterSection::OTHER], $this->labels($result));
+        self::assertSame(['TMDB', 'Mediux', PosterSection::OTHER], $this->labels($result));
     }
 
     /**
-     * The source ranks across all four services at once and that order carries
+     * The source ranks across all five services at once and that order carries
      * real information, so whatever grouping costs, it must not cost this too.
      */
     public function testOrderWithinASectionIsTheOrderTheSourceReturned(): void
@@ -131,7 +132,7 @@ final class PosterSearchResultSectionsTest extends TestCase
     public function testAnUnrecognisedServiceIsKeptInATrailingSection(): void
     {
         $result = $this->sectionsFor([
-            $this->candidate('https://img/new.jpg', 'mediux'),
+            $this->candidate('https://img/new.jpg', 'some-service-added-later'),
             $this->candidate('https://img/tmdb.jpg', 'tmdb'),
         ]);
 
@@ -152,7 +153,7 @@ final class PosterSearchResultSectionsTest extends TestCase
     {
         $result = $this->sectionsFor([
             $this->candidate('https://img/anonymous.jpg', null),
-            $this->candidate('https://img/new.jpg', 'mediux'),
+            $this->candidate('https://img/new.jpg', 'some-service-added-later'),
         ]);
 
         self::assertCount(1, $result->sections());
@@ -170,7 +171,7 @@ final class PosterSearchResultSectionsTest extends TestCase
             $this->candidate('https://img/b.jpg', 'tmdb'),
             $this->candidate('https://img/c.jpg', null),
             $this->candidate('https://img/d.jpg', 'thetvdb'),
-            $this->candidate('https://img/e.jpg', 'mediux'),
+            $this->candidate('https://img/e.jpg', 'some-service-added-later'),
             $this->candidate('https://img/f.jpg', 'tmdb'),
         ];
 

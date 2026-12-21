@@ -25,6 +25,7 @@ final class PosterProviderTest extends TestCase
         self::assertSame('thetvdb', PosterProvider::TheTvdb->value);
         self::assertSame('fanart.tv', PosterProvider::Fanart->value);
         self::assertSame('tvmaze', PosterProvider::Tvmaze->value);
+        self::assertSame('mediux', PosterProvider::Mediux->value);
     }
 
     /**
@@ -44,6 +45,7 @@ final class PosterProviderTest extends TestCase
         self::assertSame('TVDB', PosterProvider::TheTvdb->label());
         self::assertSame('fanart.tv', PosterProvider::Fanart->label());
         self::assertSame('TVmaze', PosterProvider::Tvmaze->label());
+        self::assertSame('Mediux', PosterProvider::Mediux->label());
     }
 
     /**
@@ -59,6 +61,7 @@ final class PosterProviderTest extends TestCase
                 PosterProvider::TheTvdb,
                 PosterProvider::Fanart,
                 PosterProvider::Tvmaze,
+                PosterProvider::Mediux,
             ],
             PosterProvider::inSectionOrder(),
         );
@@ -83,8 +86,9 @@ final class PosterProviderTest extends TestCase
     public static function unknownSlugs(): array
     {
         return [
-            // A provider the service could add tomorrow.
-            ['mediux'],
+            // A provider the service could add tomorrow. Invented on purpose: a
+            // real name stops being an unknown one the day it is added.
+            ['some-service-added-later'],
             // Present but empty.
             [''],
             // Right service, wrong case: the match is exact.

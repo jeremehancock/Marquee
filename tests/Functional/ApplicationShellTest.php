@@ -29,6 +29,7 @@ final class ApplicationShellTest extends AppTestCase
         'https://www.thetvdb.com/',
         'https://fanart.tv/',
         'https://www.tvmaze.com/',
+        'https://mediux.io/',
     ];
 
 
@@ -971,10 +972,6 @@ final class ApplicationShellTest extends AppTestCase
                 self::assertStringContainsString('href="' . $provider . '"', $credit);
             }
 
-            // The poster source returns no Mediux artwork, so crediting it would
-            // name a provider Marquee does not actually use.
-            self::assertStringNotContainsString('mediux', $credit);
-
             // Every logo is served by Marquee itself, so rendering a footer never
             // reaches a third-party host. asset() appends a ?v= cache-buster,
             // hence the prefix check rather than an equality one.
@@ -994,17 +991,17 @@ final class ApplicationShellTest extends AppTestCase
 
     /**
      * The credit is where the browser's native tooltip last survived: every other
-     * hint in the app moved to the shared themed bubble, and these four links kept
+     * hint in the app moved to the shared themed bubble, and these links kept
      * `title=` until they were converted. That makes them the likely place for it
      * to come back — and these hosts invite the mistake, because a link whose only
      * content is an image looks like it needs a `title` to have a name at all. It
      * does not: the name comes from the logo's `alt`.
      *
      * So three things are asserted together, over the rendered credit rather than
-     * a fixed list of four: every logo link offers the custom tooltip, none offers
+     * a fixed list: every logo link offers the custom tooltip, none offers
      * the native one, and each link's tooltip names the same provider its `alt`
      * does. The absence check scans the whole block deliberately — the failure
-     * this exists for is a *fifth* provider added later with `title=` copied from
+     * this exists for is a provider added later with `title=` copied from
      * an older example, which a per-provider assertion would sail past.
      *
      * What it cannot catch is an `aria-label` added to one of these links, which
@@ -1084,7 +1081,7 @@ final class ApplicationShellTest extends AppTestCase
     {
         // The templates reference these by path, so a missing file is a broken
         // image in production but nothing a rendering assertion would catch.
-        foreach (['tmdb.svg', 'tvdb.png', 'fanart.png', 'tvmaze.png'] as $logo) {
+        foreach (['tmdb.svg', 'tvdb.png', 'fanart.png', 'tvmaze.png', 'mediux.svg'] as $logo) {
             self::assertFileExists(\dirname(__DIR__, 2) . '/public/assets/providers/' . $logo);
         }
     }
