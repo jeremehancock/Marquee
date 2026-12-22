@@ -3172,6 +3172,14 @@ h1 {
     min-width: 104px;
 }
 
+/* A plain button is the colour of the panels it usually sits on, so in a dialog only
+   its outline shows. Over a poster there is no panel, and that same colour read as a
+   filled button beside the accent one. Matched to the backdrop so it is an outline
+   here too. `:where()` leaves the off state out without outranking hover. */
+.viewer__actions .btn:not(.btn--accent):where(:not([aria-disabled='true'])) {
+    background: rgba(0, 0, 0, 0.6);
+}
+
 .viewer__ask {
     color: var(--ink);
     font-weight: 600;

@@ -2039,6 +2039,13 @@
                     var count = this.matchingSelected();
                     return 'Change ' + count + (count === 1 ? ' poster' : ' posters');
                 },
+                // Cancel while there is something to call off; Close once it is done, or
+                // when there was nothing to apply.
+                matchingLeaveLabel: function () {
+                    if (this.matching.running) { return this.matching.stopping ? 'Stopping…' : 'Stop'; }
+                    var pending = this.matching.loading || (this.matching.rows.length > 0 && !this.matching.done);
+                    return pending ? 'Cancel' : 'Close';
+                },
                 // What tells rows with the same title apart. The library is only sent
                 // when the items come from more than one.
                 matchingKind: function (row) {

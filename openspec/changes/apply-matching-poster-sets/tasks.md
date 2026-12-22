@@ -39,6 +39,7 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 - [x] 6.9 Open any poster in the review full screen, above the review, with the creator and source link on new ones. Verify in a browser that ticks are kept, Escape closes only the poster, focus returns to the thumbnail, and it works while posters are being changed; pin it in `DialogFocusTest`, `TrayDismissalTest` and `PosterCreditLinkTest`.
 - [x] 6.10 Keep the preview's three buttons on one row on a phone. Verify in a browser at 320, 360, 390 and 430px, and that the two-button and confirm rows are unchanged.
 - [x] 6.11 Close the preview and the change dialog along with the review once a set has changed something, and give the review the same button row as the other dialogs. Verify both in a browser, with a run that changes some and a run where all fail, and by comparing the buttons with the confirmation dialog on a phone and a desktop.
+- [x] 6.12 Label the way out of the review **Cancel** until posters have been changed and **Close** afterwards, and draw the secondary buttons over a full-screen poster as outlines, as they appear in the dialogs. Verify in a browser on a phone and a desktop, beside the confirmation dialog and the preview.
 
 ## 7. Docs
 

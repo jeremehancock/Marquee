@@ -599,7 +599,7 @@
                     <button type="button" class="btn" x-ref="matchingLeave"
                             @click="matching.running ? stopMatching() : closeMatching()"
                             :aria-disabled="matching.stopping ? 'true' : 'false'"
-                            x-text="matching.running ? (matching.stopping ? 'Stopping…' : 'Stop') : 'Close'"></button>
+                            x-text="matchingLeaveLabel()"></button>
                     <button type="button" class="btn btn--accent" x-ref="matchingApply"
                             x-show="matching.rows.length && (!matching.done || matchingCount('failed'))"
                             @click="matching.done ? retryMatching() : applyMatching()"
