@@ -9,4 +9,4 @@
 
 ## 2. Check on :dev
 
-- [ ] 2.1 On the `:dev` image, choose a poster by keyboard from both tabs, and check a mouse and a phone still open the preview
+- [x] 2.1 On the `:dev` image, choose a poster by keyboard from both tabs, and check a mouse and a phone still open the preview. Confirmed by Jereme 2026-12-22
