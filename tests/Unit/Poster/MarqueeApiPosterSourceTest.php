@@ -8,6 +8,11 @@ use App\Plex\PlexMediaType;
 use App\Poster\Source\MarqueeApiPosterSource;
 use App\Poster\Source\PosterQuery;
 use App\Poster\Source\PosterSearchOutcome;
+use App\Poster\Source\PosterSetItem;
+use App\Poster\Source\PosterSetOutcome;
+use App\Poster\Source\PosterSetReference;
+use App\Poster\Source\PosterSetResult;
+use App\Poster\Source\PosterSetType;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -939,5 +944,139 @@ final class MarqueeApiPosterSourceTest extends TestCase
             array_map(static fn ($c): string => $c->url, $result->candidates),
             'server order is rendered verbatim and de-duplication is the server\'s job',
         );
+    }
+
+    // ---- Sets ----
+
+    public function testACandidateCarriesItsSet(): void
+    {
+        $candidates = $this->source([$this->ok([
+            ['url' => 'https://img/a.jpg', 'set' => ['id' => 53527, 'type' => 'collection']],
+        ])])->find(new PosterQuery('The Matrix', PlexMediaType::Movie))->candidates;
+
+        self::assertEquals(new PosterSetReference(53527, PosterSetType::Collection), $candidates[0]->set);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function unusableSets(): array
+    {
+        return [
+            'none' => [null],
+            'an unknown type' => [['id' => 1, 'type' => 'boxset']],
+            'no type' => [['id' => 1]],
+            'no id' => [['type' => 'show']],
+            'an id that is not a number' => [['id' => 'abc', 'type' => 'show']],
+            'zero' => [['id' => 0, 'type' => 'show']],
+            'not an object' => ['53527'],
+        ];
+    }
+
+    /**
+     * The poster itself is still good, so it is kept without a set.
+     */
+    #[DataProvider('unusableSets')]
+    public function testAnUnusableSetIsDroppedAndThePosterKept(mixed $set): void
+    {
+        $candidates = $this->source([$this->ok([['url' => 'https://img/a.jpg', 'set' => $set]])])
+            ->find(new PosterQuery('The Matrix', PlexMediaType::Movie))->candidates;
+
+        self::assertCount(1, $candidates);
+        self::assertNull($candidates[0]->set);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $items
+     * @param array<string, mixed>       $extra
+     */
+    private function setResponse(array $items, array $extra = []): Response
+    {
+        return new Response(200, [], (string) json_encode($extra + [
+            'success' => true,
+            'set' => ['id' => 7, 'type' => 'show', 'title' => 'Set', 'creator' => 'willtong93', 'page' => 'https://example.test/sets/7'],
+            'items' => $items,
+        ]));
+    }
+
+    private function askForSet(Response|ConnectException $response): PosterSetResult
+    {
+        return $this->source([$response])->set(new PosterSetReference(7, PosterSetType::Show));
+    }
+
+    public function testReadsASet(): void
+    {
+        $poster = ['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a.avif', 'creator' => 'willtong93'];
+        $result = $this->askForSet($this->setResponse([
+            ['type' => 'show', 'tmdb_id' => 1396, 'title' => 'Breaking Bad', 'poster' => $poster],
+            ['type' => 'season', 'tmdb_id' => 1396, 'season' => 0, 'title' => 'Breaking Bad', 'poster' => $poster],
+        ]));
+
+        self::assertStringStartsWith('https://tvtime.dev/marquee/api/v3/sets?', $this->sentUri());
+        self::assertSame(['id' => '7', 'type' => 'show'], $this->sentQuery());
+        self::assertNotSame('', $this->sentRequest()->getHeaderLine('X-Client-Info'));
+
+        self::assertSame(PosterSetOutcome::Found, $result->outcome);
+        self::assertNotNull($result->set);
+        self::assertSame('willtong93', $result->set->creator);
+        self::assertSame('https://example.test/sets/7', $result->set->page);
+        self::assertCount(2, $result->set->items);
+        self::assertSame(PlexMediaType::Show, $result->set->items[0]->mediaType);
+        self::assertSame('1396', $result->set->items[0]->tmdbId);
+        self::assertSame('https://img/a.avif', $result->set->items[0]->poster->displayUrl());
+        self::assertSame(0, $result->set->items[1]->seasonNumber, 'Specials are season 0, not a missing season');
+    }
+
+    public function testAnItemMissingSomethingItNeedsIsSkipped(): void
+    {
+        $good = ['url' => 'https://img/good.jpg', 'creator' => 'willtong93'];
+        $result = $this->askForSet($this->setResponse([
+            ['title' => 'No type', 'poster' => $good],
+            ['type' => 'boxset', 'title' => 'Unknown type', 'poster' => $good],
+            ['type' => 'show', 'title' => 'No poster'],
+            ['type' => 'show', 'title' => 'No address', 'poster' => ['creator' => 'willtong93']],
+            ['type' => 'show', 'title' => 'No creator', 'poster' => ['url' => 'https://img/a.jpg']],
+            ['type' => 'show', 'title' => 'Kept', 'poster' => $good],
+        ]));
+
+        self::assertNotNull($result->set);
+        self::assertSame(['Kept'], array_map(static fn (PosterSetItem $i): string => $i->title, $result->set->items));
+    }
+
+    public function testASetIsStillCreditedWhenOnlyItsPostersNameTheCreator(): void
+    {
+        $result = $this->askForSet($this->setResponse(
+            [['type' => 'show', 'poster' => ['url' => 'https://img/a.jpg', 'creator' => 'Ikonok']]],
+            ['set' => ['id' => 7]],
+        ));
+
+        self::assertSame('Ikonok', $result->set?->creator);
+    }
+
+    public function testAPartialSetKeepsWhatItHas(): void
+    {
+        $result = $this->askForSet($this->setResponse(
+            [['type' => 'show', 'poster' => ['url' => 'https://img/a.jpg', 'creator' => 'Ikonok']]],
+            ['code' => 'partial'],
+        ));
+
+        self::assertSame(PosterSetOutcome::Partial, $result->outcome);
+        self::assertNotNull($result->set);
+    }
+
+    public function testASetWithNothingUsableIsNotFound(): void
+    {
+        self::assertSame(PosterSetOutcome::NotFound, $this->askForSet($this->setResponse([]))->outcome);
+    }
+
+    public function testEachSetFailureIsToldApart(): void
+    {
+        $unreachable = new ConnectException('down', new Request('GET', 'https://tvtime.dev'));
+
+        self::assertSame(PosterSetOutcome::NotFound, $this->askForSet($this->error(404, 'no_match'))->outcome);
+        self::assertSame(PosterSetOutcome::RateLimited, $this->askForSet($this->error(429, 'rate_limited'))->outcome);
+        self::assertSame(PosterSetOutcome::Unavailable, $this->askForSet($this->error(503, 'upstream_unavailable'))->outcome);
+        self::assertSame(PosterSetOutcome::Unavailable, $this->askForSet($unreachable)->outcome);
+        self::assertSame(PosterSetOutcome::Unavailable, $this->askForSet(new Response(200, [], '<html>'))->outcome);
     }
 }

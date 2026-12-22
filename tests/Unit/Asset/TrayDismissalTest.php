@@ -268,6 +268,23 @@ final class TrayDismissalTest extends TestCase
         // asked the question cannot be answered.
         self::assertGreaterThan($sheet, $modal, 'A dialog must render above the tray that raised it.');
         self::assertGreaterThan($modal, $viewer, 'The fullscreen viewer must cover both.');
+
+        // Except the matching set review, which is opened from the preview.
+        self::assertGreaterThan(
+            $viewer,
+            $this->zIndex($css, '.modal--over-preview'),
+            'The matching set review must cover the preview it was opened from.',
+        );
+        self::assertGreaterThan(
+            $this->zIndex($css, '.modal--over-preview'),
+            $this->zIndex($css, '.viewer--over-review'),
+            'A poster opened from the review must cover it.',
+        );
+        self::assertGreaterThan(
+            $this->zIndex($css, '.viewer--over-review'),
+            $this->zIndex($css, '.toast'),
+            'A message must still show over every dialog.',
+        );
     }
 
     public function testDragHandlerNeedsNoPerOverlaySpecialCase(): void

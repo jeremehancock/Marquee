@@ -144,20 +144,24 @@ GitHub Release that powers the in-app update notice. Don't edit it outside
   `PosterCreditLinkTest` pins the condition's shape and clause order and asserts
   no provider name appears in the markup — but it cannot catch a *new* surface
   that shows a marked candidate without its credit. Same hazard shape as the
-  bullet above, same reason it is here. Adding a third such surface means
+  bullet above, same reason it is here. The matching set
+  review is the third such surface, and a poster opened full screen from it is the
+  fourth; adding a fifth means
   rendering the credit there too, not deciding it does not apply.
-- **A candidate that names a `creator` shows that name in the full-screen preview,
-  and the name being present is the whole condition.** Mediux requires its
+- **A candidate that names a `creator` shows that name wherever it can be applied,
+  and the name being present is the whole condition.** There are two such places:
+  the full-screen preview, and the review of a matching set opened from it. Mediux requires its
   artists to be named, and is the only service sending `creator` today. It is a
   third fact beside the two above, and neither can stand in for it: these
   candidates are not marked `attribution_required` (what is owed is a name, not a
   link), and a few have no `page`, so a name tied to either would go missing on
   real posters. Never key it on the service. The name is visible text and wraps:
   a tooltip never reaches a touch user, and a shortened name would need one. The
-  grid deliberately does not repeat it, and that rests on **the preview being the
-  only way to apply a candidate**: a shortcut that applies one straight from the
-  grid would have to name the creator there. `PosterCreditLinkTest` pins the
-  preview, but it cannot catch a new way around it.
+  grid deliberately does not repeat it, and that rests on **the preview and the
+  set review being the only ways to apply a candidate**: a shortcut that applies
+  one straight from the grid would have to name the creator there. In the review
+  the name sits outside the part that scrolls, so it cannot be scrolled away from
+  the button. `PosterCreditLinkTest` pins both, but it cannot catch a third way.
 - **A control is switched off with `aria-disabled`, never the `disabled`
   attribute, and every such binding needs a guard at the action.** The attribute
   drops a control out of the tab order, so a keyboard user is not told it is

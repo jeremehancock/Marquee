@@ -368,4 +368,77 @@ final class PlexItemRepositoryTest extends TestCase
         self::assertCount(1, $all);
         self::assertSame('Movies Renamed', $all[0]->title);
     }
+
+    /**
+     * @param list<PlexItemRecord> $records
+     *
+     * @return list<string>
+     */
+    private function keys(array $records): array
+    {
+        return array_map(static fn (PlexItemRecord $r): string => $r->ratingKey, $records);
+    }
+
+    /**
+     * @param list<string> $setKeys
+     */
+    private function season(string $ratingKey, ?int $number, ?string $showId = '1396', array $setKeys = []): PlexItemRecord
+    {
+        return new PlexItemRecord($ratingKey, 'season', 'tv-seasons', 'TV', 'Breaking Bad', $ratingKey . '.jpg', 1, seasonNumber: $number, tmdbId: $showId, setKeys: $setKeys);
+    }
+
+    public function testFindsEveryCopyByTypeAndTmdbId(): void
+    {
+        $repo = $this->repository();
+        $repo->upsert(new PlexItemRecord('1', 'movie', 'movies', '4K', 'The Matrix', 'a.jpg', 1, tmdbId: '603'));
+        $repo->upsert(new PlexItemRecord('2', 'movie', 'movies', 'HD', 'The Matrix', 'b.jpg', 1, tmdbId: '603'));
+        $repo->upsert(new PlexItemRecord('3', 'show', 'tv-shows', 'TV', 'Another Work', 'c.jpg', 1, tmdbId: '603'));
+        $repo->upsert(new PlexItemRecord('4', 'movie', 'movies', 'HD', 'The Matrix', 'd.jpg', 1));
+
+        self::assertSame(['1', '2'], $this->keys($repo->findByTmdbId('movie', '603')));
+        self::assertSame([], $repo->findByTmdbId('movie', '999'));
+    }
+
+    public function testFindsASeasonByItsShowAndNumberIncludingSpecials(): void
+    {
+        $repo = $this->repository();
+        $repo->upsert($this->season('s0', 0));
+        $repo->upsert($this->season('s1', 1));
+        $repo->upsert($this->season('unknown', null));
+        $repo->upsert($this->season('other', 0, '2'));
+
+        self::assertSame(['s0'], $this->keys($repo->findSeasons('1396', 0)));
+        self::assertSame(['s1'], $this->keys($repo->findSeasons('1396', 1)));
+    }
+
+    /**
+     * Keys are stored as one joined string, so 12 must not find 123 or 312.
+     */
+    public function testFindsMembersOfASetByWholeKey(): void
+    {
+        $repo = $this->repository();
+        $repo->upsert($this->season('only', 1, setKeys: ['12']));
+        $repo->upsert($this->season('among', 2, setKeys: ['9', '12', '40']));
+        $repo->upsert($this->season('longer', 3, setKeys: ['123']));
+        $repo->upsert($this->season('ending', 4, setKeys: ['312']));
+        $repo->upsert($this->season('none', 5));
+
+        self::assertSame(['only', 'among'], $this->keys($repo->findBySetKey('12')));
+        self::assertSame([], $repo->findBySetKey(''));
+    }
+
+    public function testUpdatingATmdbIdChangesNothingElse(): void
+    {
+        $repo = $this->repository();
+        $repo->upsert(new PlexItemRecord('1', 'season', 'tv-seasons', 'TV', 'S1', 'a.jpg', 1, '7', '/thumb', 5, 2008, 1, '111', 'Breaking Bad', ['900']));
+
+        $repo->updateTmdbId('1', '1396');
+
+        $record = $repo->findByRatingKey('1');
+        self::assertNotNull($record);
+        self::assertEquals(
+            new PlexItemRecord('1', 'season', 'tv-seasons', 'TV', 'S1', 'a.jpg', $record->updatedAt, '7', '/thumb', 5, 2008, 1, '1396', 'Breaking Bad', ['900']),
+            $record,
+        );
+    }
 }

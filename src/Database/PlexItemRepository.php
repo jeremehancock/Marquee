@@ -80,6 +80,97 @@ final class PlexItemRepository
     }
 
     /**
+     * Every item of one type recorded under a TMDB id. The same film in two
+     * libraries is two items, and both come back.
+     *
+     * A season's recorded id is its show's, so asking for seasons returns all of
+     * that show's; use {@see findSeasons()} for one of them.
+     *
+     * @return list<PlexItemRecord>
+     */
+    public function findByTmdbId(string $mediaType, string $tmdbId): array
+    {
+        return $this->select(
+            'media_type = :type AND tmdb_id = :id',
+            [':type' => $mediaType, ':id' => $tmdbId],
+        );
+    }
+
+    /**
+     * Every copy of one season of a show. Season 0 is Specials, and is a season
+     * like any other here.
+     *
+     * @return list<PlexItemRecord>
+     */
+    public function findSeasons(string $showTmdbId, int $seasonNumber): array
+    {
+        return $this->select(
+            'media_type = \'season\' AND tmdb_id = :id AND season_number = :season',
+            [':id' => $showTmdbId, ':season' => $seasonNumber],
+        );
+    }
+
+    /**
+     * Every item recorded as belonging to one set: a show with its seasons, or a
+     * collection with its films.
+     *
+     * The stored value is a comma-joined list, so it is matched with a comma on
+     * each side. Without them, key 12 would also find an item in set 123.
+     *
+     * @return list<PlexItemRecord>
+     */
+    public function findBySetKey(string $setKey): array
+    {
+        if ($setKey === '') {
+            return [];
+        }
+
+        return $this->select(
+            'instr(\',\' || set_keys || \',\', \',\' || :key || \',\') > 0',
+            [':key' => $setKey],
+        );
+    }
+
+    /**
+     * @param string                    $where      trusted SQL written in this class, never input
+     * @param array<string, string|int> $parameters
+     *
+     * @return list<PlexItemRecord>
+     */
+    private function select(string $where, array $parameters): array
+    {
+        $stmt = $this->database->pdo()->prepare(
+            'SELECT * FROM plex_items WHERE ' . $where
+            . ' ORDER BY season_number, title, library_title, rating_key'
+        );
+        $stmt->execute($parameters);
+
+        $records = [];
+        foreach ($stmt->fetchAll() as $row) {
+            if (is_array($row)) {
+                $records[] = PlexItemRecord::fromRow($row);
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * Replace an item's TMDB id and nothing else about it.
+     *
+     * One column rather than a rebuilt record on purpose. Rebuilding means naming
+     * every field, and the caller that did so predated the show title and set
+     * links, so correcting an id quietly erased both.
+     */
+    public function updateTmdbId(string $ratingKey, string $tmdbId): void
+    {
+        $stmt = $this->database->pdo()->prepare(
+            'UPDATE plex_items SET tmdb_id = :id, updated_at = :now WHERE rating_key = :key'
+        );
+        $stmt->execute([':id' => $tmdbId, ':now' => time(), ':key' => $ratingKey]);
+    }
+
+    /**
      * Everything a render needs to know about one category's mapped posters, in
      * a single read.
      *

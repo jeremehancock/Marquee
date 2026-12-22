@@ -20,7 +20,7 @@
 
     /* Elevation. Five tiers, keyed to the z-index ladder documented in the Modal
        section (pinned controls 30, the topbar 35, tab bar 40, trays 50, dialogs 55,
-       viewer 60, toast 80, tooltip 100, and the progress overlay at 100 — except
+       viewer 60, the matching set review 65, a poster opened from it 70, toast 80, tooltip 100, and the progress overlay at 100 — except
        inside a tray, where it is deliberately demoted to 5 so it covers the tray
        rather than the screen). A surface's tier MUST agree with where it sits on
        that ladder, or depth and stacking tell the reader different stories.
@@ -2535,7 +2535,11 @@ h1 {
    whole .gallery-head on desktop, .toolbar alone on a phone) sit under the bottom
    tab bar (40), which sits under the trays (.sheet, 50), a dialog sits above
    whatever tray raised it (.modal, 55), and the fullscreen viewer covers both
-   (.viewer, 60). A dialog must outrank a tray because a confirmation can be
+   (.viewer, 60). One dialog goes higher still: the matching set review is opened
+   from the full-screen preview, so it has to cover it (.modal--over-preview, 65),
+   and a poster opened full screen from that review covers it in turn
+   (.viewer--over-review, 70).
+   A dialog must outrank a tray because a confirmation can be
    raised from inside one — deleting an orphan from the orphans tray is the case —
    and a confirmation rendered behind the tray that asked the question cannot be
    answered. The pinned controls take the lowest tier because they are page
@@ -2548,6 +2552,10 @@ h1 {
     align-items: center;
     justify-content: center;
     z-index: 55;
+}
+
+.modal--over-preview {
+    z-index: 65;
 }
 
 /* The focus manager moves focus onto the dialog panel itself when an overlay
@@ -2611,6 +2619,8 @@ h1 {
     width: min(380px, 92vw);
 }
 
+/* The action first, then the way out: Cancel or Close is on the right in a row and
+   at the bottom of a stack, in every dialog and full-screen view. */
 .modal__actions {
     display: flex;
     justify-content: flex-end;
@@ -2651,6 +2661,12 @@ h1 {
 
 .modal__close:active {
     color: var(--accent);
+}
+
+/* After the two rules above, which it ties with and has to beat. */
+.modal__close[aria-disabled='true'] {
+    color: var(--border);
+    cursor: not-allowed;
 }
 
 .modal__tabs {
@@ -2810,6 +2826,195 @@ h1 {
     text-align: center;
 }
 
+/* The matching set review. Head, creator and buttons stay put and only the list
+   between them scrolls, at every width: the creator has to stay in view while
+   posters can be applied, and the button that applies them says how many. */
+.matching {
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+}
+
+.matching .modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.matching__source {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 4px 0 10px;
+    font-size: 0.9rem;
+}
+
+.matching__creator {
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.matching__credit {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.matching__credit:hover,
+.matching__credit:focus-visible {
+    color: var(--accent);
+}
+
+.matching__loading {
+    padding: 32px 0;
+    text-align: center;
+}
+
+.matching__rows,
+.matching__missing ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.matching__rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--space-sm);
+}
+
+.matching__row {
+    min-width: 0;
+    padding: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.matching__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Padded out, and pulled back by as much, so a thumb has more than the box itself
+   to hit now that the poster beside it does something else. */
+.matching__tick {
+    flex: 0 0 auto;
+    display: flex;
+    padding: 14px 10px;
+    margin: -14px -5px -14px -10px;
+    cursor: pointer;
+}
+
+.matching__check {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.matching__check[aria-disabled='true'] {
+    accent-color: var(--muted);
+    cursor: not-allowed;
+}
+
+.matching__poster {
+    flex: 0 0 auto;
+    width: 64px;
+    aspect-ratio: 2 / 3;
+    padding: 0;
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.matching__poster:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.matching__poster img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* The alt text, when an image cannot be shown. */
+    color: var(--muted);
+    font-size: 0.7rem;
+}
+
+.matching__arrow {
+    flex: 0 0 auto;
+    color: var(--muted);
+}
+
+.matching__text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.matching__kind,
+.matching__status {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.matching__status[data-status='changed'] {
+    color: var(--ink);
+}
+
+.matching__status[data-status='not_sent'],
+.matching__status[data-status='failed'] {
+    color: var(--accent);
+}
+
+.matching__missing {
+    margin-top: var(--space-md);
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.matching__missing h3 {
+    margin: 0 0 var(--space-xs);
+    color: var(--ink);
+    font-size: 0.95rem;
+}
+
+.matching__foot {
+    flex: 0 0 auto;
+    padding-top: 14px;
+}
+
+.matching__summary {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.matching__summary:empty {
+    display: none;
+}
+
+/* The dialog's own button row (.modal__actions), minus the gap above it: the
+   summary line already keeps its distance. */
+.matching__actions {
+    margin-top: 0;
+}
+
 /* Fullscreen viewer */
 .viewer {
     position: fixed;
@@ -2893,6 +3098,12 @@ h1 {
     cursor: default;
 }
 
+/* Darker than the others: the review's own buttons sit right behind this one's. */
+.viewer--over-review {
+    z-index: 70;
+    background: rgba(0, 0, 0, 0.97);
+}
+
 .viewer__bar {
     flex: 0 0 auto;
     display: flex;
@@ -2961,6 +3172,14 @@ h1 {
 
 .viewer__actions .btn:not(.btn--accent) {
     min-width: 104px;
+}
+
+/* A plain button is the colour of the panels it usually sits on, so in a dialog only
+   its outline shows. Over a poster there is no panel, and that same colour read as a
+   filled button beside the accent one. Matched to the backdrop so it is an outline
+   here too. `:where()` leaves the off state out without outranking hover. */
+.viewer__actions .btn:not(.btn--accent):where(:not([aria-disabled='true'])) {
+    background: rgba(0, 0, 0, 0.6);
 }
 
 .viewer__ask {
@@ -3659,8 +3878,65 @@ h1 {
         padding: 0 18px calc(20px + env(safe-area-inset-bottom));
     }
 
+    /* A poster in a set has three actions here. Narrower sides let the last two
+       share a line on the smallest phones, which leaves more height for the
+       poster. */
+    .viewer--preview {
+        padding-inline: 14px;
+    }
+
+    .viewer__actions .btn {
+        padding-inline: 14px;
+    }
+
+    /* With View matching set between them the usual widths need two rows. Sized to
+       their words instead, all three share one row down to 320px. Wrapping is still
+       allowed, for anyone with larger text. */
+    .viewer__actions--three {
+        gap: 6px;
+    }
+
+    .viewer__actions--three .btn,
+    .viewer__actions--three .btn--accent,
+    .viewer__actions--three .btn:not(.btn--accent) {
+        min-width: 0;
+        padding-inline: clamp(6px, calc(6px + (100vw - 320px) * 0.08), 14px);
+        font-size: clamp(0.78rem, 3.7vw, 0.95rem);
+        white-space: nowrap;
+    }
+
+    /* The panel has no padding of its own at this width, so each part that does
+       not scroll brings its own, and the last one clears the home indicator. */
+    .matching .modal__body {
+        padding-bottom: 4px;
+    }
+
+    .matching__source {
+        padding: 0 18px 10px;
+    }
+
+    .matching__foot {
+        padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+    }
+
+    .matching__rows {
+        grid-template-columns: 1fr;
+    }
+
+    /* Two posters, a checkbox and a title do not fit side by side on the smallest
+       phones at full size, and the title is what gives way. */
+    @media (max-width: 380px) {
+        .matching__item {
+            gap: 8px;
+        }
+
+        .matching__poster {
+            width: 46px;
+        }
+    }
+
     .modal__actions {
-        flex-direction: column-reverse;
+        flex-direction: column;
         gap: 8px;
         margin-top: 22px;
     }
@@ -3676,6 +3952,18 @@ h1 {
         padding: 13px 12px;
         font-size: 0.95rem;
         text-align: center;
+    }
+
+    /* Side by side where the other dialogs stack, because the list above needs the
+       height. */
+    .matching__actions {
+        flex-direction: row;
+        margin-top: 0;
+    }
+
+    .matching__actions .btn {
+        flex: 1 1 auto;
+        width: auto;
     }
 
     /* Native-app styling for the import form inside its tray: the media-type

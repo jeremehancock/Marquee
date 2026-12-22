@@ -297,6 +297,26 @@ final class DisabledStateTest extends TestCase
                 ":aria-disabled=\"preview.applying ? 'true' : 'false'\"",
                 '@click="if (!preview.applying)',
             ],
+            'Close, under a running matching set' => [
+                'gallery.html.twig',
+                ":aria-disabled=\"matching.running ? 'true' : 'false'\"",
+                '@click="closeMatching()"',
+            ],
+            'A matching set checkbox' => [
+                'gallery.html.twig',
+                ":aria-disabled=\"matching.running || matching.done ? 'true' : 'false'\"",
+                '@click="if (matching.running || matching.done) $event.preventDefault()"',
+            ],
+            'Change posters' => [
+                'gallery.html.twig',
+                ":aria-disabled=\"matching.running || (!matching.done && !matchingSelected()) ? 'true' : 'false'\"",
+                '@click="matching.done ? retryMatching() : applyMatching()"',
+            ],
+            'Stop' => [
+                'gallery.html.twig',
+                ":aria-disabled=\"matching.stopping ? 'true' : 'false'\"",
+                '@click="matching.running ? stopMatching() : closeMatching()"',
+            ],
             'Sign in with Plex' => [
                 'connect.html.twig',
                 ":aria-disabled=\"busy ? 'true' : 'false'\"",
@@ -531,5 +551,26 @@ final class DisabledStateTest extends TestCase
         self::assertIsString($css);
         self::assertMatchesRegularExpression('/\n\.fieldset--set-apart \{\s*margin-top: 16px;/', $css, 'Desktop: 16px + the 6px gap.');
         self::assertMatchesRegularExpression('/\.sheet__body \.fieldset--set-apart \{\s*margin-top: 10px;/', $css, 'Tray: 10px + 8px + the 6px gap.');
+    }
+
+    /**
+     * The matching set's buttons call a function each, so the refusal is in the
+     * script. Without the first of these, pressing twice changes every poster
+     * twice.
+     */
+    public function testTheMatchingSetFunctionsRefuseWhileTheyAreSwitchedOff(): void
+    {
+        $script = file_get_contents(dirname(__DIR__, 3) . '/public/assets/gallery.js');
+        self::assertIsString($script);
+
+        foreach ([
+            'applyMatching: function () {if (this.matching.running || this.matching.done) { return; }',
+            'retryMatching: function () {if (this.matching.running) { return; }',
+            'stopMatching: function () {if (!this.matching.running || this.matching.stopping) { return; }',
+            // Reached with nothing ticked, when the button is off for that reason.
+            'if (!rows.length) { return; }',
+        ] as $guard) {
+            self::assertStringContainsString($guard, (string) preg_replace('/\{\s*\n\s*/', '{', $script));
+        }
     }
 }

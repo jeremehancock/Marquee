@@ -1438,7 +1438,7 @@ final class GalleryTest extends AppTestCase
         // Escape meant for the preview would close the dialog underneath it and
         // discard the file just picked.
         self::assertStringContainsString(
-            '@keydown.escape.window="if (!confirm.open && !preview.open) change.open = false"',
+            '@keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false"',
             $body,
         );
 
@@ -1526,9 +1526,12 @@ final class GalleryTest extends AppTestCase
         self::assertStringContainsString('loading="lazy"', $body);
         self::assertStringContainsString('@load="loaded = true" @error="loaded = true"', $body);
 
-        // Both full-screen views: the shared viewer and the change-poster preview.
-        self::assertSame(2, substr_count($body, 'class="viewer__stage"'), 'Both full-screen views need a stage.');
-        self::assertSame(2, substr_count($body, 'class="viewer__placeholder"'), 'Both full-screen views need a placeholder.');
+        // The full-screen views: the shared viewer, the change-poster preview, and
+        // a poster opened from the matching set review.
+        self::assertSame(3, substr_count($body, 'class="viewer__stage"'), 'Every full-screen view needs a stage.');
+        self::assertSame(3, substr_count($body, 'class="viewer__placeholder"'), 'Every full-screen view needs a placeholder.');
+        self::assertStringContainsString('x-show="!looking.loaded"', $body);
+        self::assertStringContainsString('@error="looking.loaded = true"', $body);
         self::assertStringContainsString('x-show="!viewerLoaded"', $body);
         self::assertStringContainsString('x-show="!preview.loaded"', $body);
         // A failed image resolves the placeholder too, or it shimmers forever —

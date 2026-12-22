@@ -173,7 +173,7 @@
        or URL the user had just picked along with it. Ordering cannot fix that;
        only the guard can. #}
     <div class="modal" x-show="change.open" x-cloak {{ tx.dialog() }}
-         @keydown.escape.window="if (!confirm.open && !preview.open) change.open = false" style="display:none">
+         @keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false" style="display:none">
         <div class="modal__backdrop" @click="change.open = false"></div>
         {# The width is a property of the tab, not of the poster. On Plex Posters for
            a poster with no Plex item that means a wide dialog around one sentence,
@@ -323,7 +323,7 @@
                                                      :class="loaded ? 'is-loaded' : ''"
                                                      @load="loaded = true"
                                                      @error="if (full || poster.thumb === poster.url) { loaded = true } else { full = true }"
-                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label, poster.creator)" data-tooltip="Click to preview">
+                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label, poster.creator, poster.set)" data-tooltip="Click to preview">
                                                 {# The required credit, shown on a candidate whose supplying service's
                                                    licence compels the link, and on any other candidate the source
                                                    gave a page for. Both open where the poster came from, and they
@@ -396,7 +396,7 @@
     <div class="viewer viewer--preview" x-show="preview.open" x-cloak
          role="dialog" aria-modal="true" aria-label="Preview poster" tabindex="-1"
          @click.self="closePreview()"
-         @keydown.escape.window="closePreview()" style="display:none">
+         @keydown.escape.window="if (!matching.open) closePreview()" style="display:none">
         {# The stage now covers the space beside the image, so it has to close the
            preview on its own account: without this, the only backdrop left that
            reaches the viewer's own handler is the strip around the action bar. #}
@@ -442,8 +442,12 @@
                    :href="preview.page" target="_blank" rel="noopener"
                    x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
             </div>
-            <div class="viewer__actions" x-show="!preview.confirming">
+            <div class="viewer__actions" x-show="!preview.confirming" :class="preview.set ? 'viewer__actions--three' : ''">
                 <button type="button" class="btn btn--accent" @click="preview.confirming = true">Use this poster</button>
+                {# Offered whenever the poster arrived with a set, and for no other
+                   reason. The server leaves out a set not worth opening; which
+                   service sent it is not known here and is not the question. #}
+                <button type="button" class="btn" x-show="preview.set" @click="openMatching()">View matching set</button>
                 <button type="button" class="btn" @click="closePreview()">Close</button>
             </div>
             {# The question stays short deliberately. Naming the poster here pushed
@@ -482,6 +486,156 @@
                 <div class="spinner"></div>
                 <p><strong>Changing poster&hellip;</strong></p>
                 <p class="stats">Fetching the poster and sending it to Plex. Please keep this page open.</p>
+            </div>
+        </div>
+    </div>
+
+    {# The matching set: every item in the library the set has a poster for, each
+       current poster beside its replacement. Looking at this is the confirmation,
+       which is why the button that applies them says how many it will change.
+
+       **Placed after the preview, and it has to stay there.** Both listen for
+       Escape on the window, and listeners run in the order they appear here. The
+       preview's runs first, sees this is open, and ignores the key; the other way
+       round this would close first and the preview would close along with it.
+
+       closeMatching() refuses while posters are being changed, so every way out
+       (Escape, the backdrop, the close button, dragging the tray down) goes
+       through it rather than setting `matching.open` directly. #}
+    <div class="modal modal--over-preview" x-show="matching.open" x-cloak {{ tx.dialog() }}
+         @keydown.escape.window="if (matching.open && !looking.open) closeMatching()" style="display:none">
+        <div class="modal__backdrop" @click="closeMatching()"></div>
+        <div class="modal__panel modal__panel--wide matching" role="dialog" aria-modal="true" aria-label="Matching set" tabindex="-1">
+            <div class="sheet__grip"><span class="sheet__handle"></span></div>
+            <div class="modal__head">
+                <h2>Matching set</h2>
+                <button type="button" class="modal__close" @click="closeMatching()"
+                        :aria-disabled="matching.running ? 'true' : 'false'" aria-label="Close">&times;</button>
+            </div>
+            {# Who made these posters. This is the second place a poster can be applied
+               from, so it owes the name exactly as the preview does: visible text, in
+               full, on the presence of the name alone. Outside the scrolling body so
+               it cannot be scrolled away from the button that applies them. #}
+            <div class="matching__source" x-show="matching.creator || matching.page" x-cloak>
+                <span class="matching__creator" x-show="matching.creator"
+                      x-text="'Posters by ' + matching.creator"></span>
+                <a class="matching__credit" x-show="matching.page"
+                   :href="matching.page" target="_blank" rel="noopener"
+                   x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
+            </div>
+            <div class="modal__body">
+                <div class="matching__loading" x-show="matching.loading">
+                    <div class="spinner"></div>
+                    <p class="stats">Loading the matching set…</p>
+                </div>
+                <p class="alert" x-show="matching.error" x-text="matching.error"></p>
+                <p class="alert" x-show="matching.notice" x-text="matching.notice"></p>
+                {# Plain text, not an alert: nothing has gone wrong. #}
+                <p class="stats" x-show="matching.note" x-text="matching.note"></p>
+                <p class="stats" x-show="matching.rows.length && !matching.running && !matching.done">
+                    Untick any poster you want to keep as it is.
+                </p>
+                <ul class="matching__rows" x-show="matching.rows.length">
+                    <template x-for="(row, index) in matching.rows" :key="row.category + '/' + row.filename">
+                        <li class="matching__row" x-data="{ full: false }">
+                            {# Not one label around the whole row: the posters are buttons,
+                               and a press on one means "show me", not "untick". #}
+                            <div class="matching__item">
+                                <label class="matching__tick">
+                                {# preventDefault is what makes the off state real: a checkbox
+                                   that is only aria-disabled still toggles. #}
+                                <input type="checkbox" class="matching__check" x-model="row.selected"
+                                       :id="'matching-' + index" :aria-label="row.title + ', ' + matchingKind(row)"
+                                       @click="if (matching.running || matching.done) $event.preventDefault()"
+                                       :aria-disabled="matching.running || matching.done ? 'true' : 'false'">
+                                </label>
+                                <button type="button" class="matching__poster" @click="lookAt(row, false)"
+                                        :aria-label="'View current poster full screen, ' + row.title">
+                                    <img :src="row.current" alt="Current poster" loading="lazy">
+                                </button>
+                                <span class="matching__arrow" aria-hidden="true">→</span>
+                                {# One more try with the full-size image, as in the results
+                                   grid: some thumbnails are AVIF, which older browsers
+                                   cannot open. #}
+                                <button type="button" class="matching__poster" @click="lookAt(row, true)"
+                                        :aria-label="'View new poster full screen, ' + row.title">
+                                    <img :src="full ? row.url : row.thumb" alt="New poster" loading="lazy"
+                                         @error="full = true">
+                                </button>
+                                <label class="matching__text" :for="'matching-' + index">
+                                    <span class="matching__title" x-text="row.title"></span>
+                                    <span class="matching__kind" x-text="matchingKind(row)"></span>
+                                    <span class="matching__status" x-show="row.status"
+                                          :data-status="row.status" x-text="matchingStatus(row)"></span>
+                                </label>
+                            </div>
+                            {# A poster whose licence compels a link needs it wherever the
+                               poster is shown, and this is such a place. The link at the
+                               top is only offered; this one is owed. #}
+                            <a class="matching__credit" x-show="row.attributionRequired"
+                               :href="row.page" target="_blank" rel="noopener">View source page</a>
+                        </li>
+                    </template>
+                </ul>
+                <template x-if="matching.notCovered.length">
+                    <div class="matching__missing">
+                        <h3>Not in this set</h3>
+                        <ul>
+                            <template x-for="(title, index) in matching.notCovered" :key="index">
+                                <li x-text="title"></li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
+            <div class="matching__foot">
+                {# Always in the page, so a screen reader is watching it before its text
+                   first changes. #}
+                <p class="matching__summary" role="status" x-text="matching.summary"></p>
+                {# Two buttons that change what they say rather than four that come and
+                   go: hiding the one just pressed would drop a keyboard user's place.
+                   The action, then the way out, as in the preview this opens from. #}
+                <div class="modal__actions matching__actions">
+                    <button type="button" class="btn btn--accent" x-ref="matchingApply"
+                            x-show="matching.rows.length && (!matching.done || matchingCount('failed'))"
+                            @click="matching.done ? retryMatching() : applyMatching()"
+                            :aria-disabled="matching.running || (!matching.done && !matchingSelected()) ? 'true' : 'false'"
+                            x-text="matchingApplyLabel()"></button>
+                    <button type="button" class="btn" x-ref="matchingLeave"
+                            @click="matching.running ? stopMatching() : closeMatching()"
+                            :aria-disabled="matching.stopping ? 'true' : 'false'"
+                            x-text="matchingLeaveLabel()"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# One poster from the matching set, full screen. For looking only: choosing is
+       done in the review underneath, so there is nothing here but a way back.
+
+       Separate from the preview because the preview is still open under the review,
+       holding the poster the user came from. After the review in the page for the
+       same reason the review is after the preview: see its note on Escape. #}
+    <div class="viewer viewer--preview viewer--over-review" x-show="looking.open" x-cloak
+         role="dialog" aria-modal="true" aria-label="Full-screen poster" tabindex="-1"
+         @click.self="closeLook()"
+         @keydown.escape.window="closeLook()" style="display:none">
+        <div class="viewer__stage" @click.self="closeLook()">
+            <div class="viewer__placeholder" x-show="!looking.loaded"></div>
+            <img :src="looking.src" alt="" :class="looking.loaded ? 'is-loaded' : ''"
+                 @load="looking.loaded = true" @error="looking.loaded = true">
+        </div>
+        <div class="viewer__bar">
+            <span class="viewer__ask" x-text="looking.caption"></span>
+            {# The review that names the creator is covered while this is open. #}
+            <div class="viewer__source" x-show="looking.creator || looking.page">
+                <span class="viewer__creator" x-show="looking.creator" x-text="'Poster by ' + looking.creator"></span>
+                <a class="viewer__credit" x-show="looking.page"
+                   :href="looking.page" target="_blank" rel="noopener"
+                   x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
+            </div>
+            <div class="viewer__actions">
+                <button type="button" class="btn" @click="closeLook()">Close</button>
             </div>
         </div>
     </div>

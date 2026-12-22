@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Auth\CsrfMiddleware;
 use App\Database\Database;
 use App\Database\PlexItemRecord;
 use App\Database\PlexItemRepository;
@@ -15,7 +16,12 @@ use App\Poster\Source\PosterCandidate;
 use App\Poster\Source\PosterQuery;
 use App\Poster\Source\PosterSearchOutcome;
 use App\Poster\Source\PosterSearchResult;
+use App\Poster\Source\PosterSetReference;
+use App\Poster\Source\PosterSetType;
 use App\Poster\Source\PosterSource;
+use App\Support\Flash;
+use App\Support\Session\ArraySession;
+use App\Support\Session\SessionInterface;
 use App\Tests\AppTestCase;
 use App\Tests\Support\FakePlexClient;
 use App\Tests\Support\FakePlexPosterWriter;
@@ -23,6 +29,7 @@ use App\Tests\Support\FakePosterSource;
 use App\Tests\Support\MakesImages;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
+use Slim\Psr7\Factory\ServerRequestFactory;
 
 final class ChangePosterTest extends AppTestCase
 {
@@ -159,7 +166,7 @@ final class ChangePosterTest extends AppTestCase
     }
 
     /**
-     * @return array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool}
+     * @return array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null, set: array{id: int, type: string}|null}>}>, error: string|null, partial: bool}
      */
     private function findPosters(FakePosterSource $source): array
     {
@@ -174,7 +181,7 @@ final class ChangePosterTest extends AppTestCase
         $payload = json_decode((string) $response->getBody(), true);
         self::assertIsArray($payload);
 
-        /** @var array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool} $payload */
+        /** @var array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null, set: array{id: int, type: string}|null}>}>, error: string|null, partial: bool} $payload */
         return $payload;
     }
 
@@ -182,9 +189,9 @@ final class ChangePosterTest extends AppTestCase
      * Every candidate across every section, in the order the page will show
      * them.
      *
-     * @param array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>}>, error: string|null, partial: bool} $payload
+     * @param array{sections: list<array{label: string, posters: list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null, set: array{id: int, type: string}|null}>}>, error: string|null, partial: bool} $payload
      *
-     * @return list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null}>
+     * @return list<array{url: string, thumb: string, page: string|null, attributionRequired: bool, creator: string|null, set: array{id: int, type: string}|null}>
      */
     private function allPosters(array $payload): array
     {
@@ -212,12 +219,12 @@ final class ChangePosterTest extends AppTestCase
         self::assertSame([
             [
                 'label' => 'TMDB',
-                'posters' => [['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a-t.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null]],
+                'posters' => [['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a-t.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null, 'set' => null]],
             ],
             [
                 'label' => 'fanart.tv',
                 // No thumb from fanart.tv, so the grid image falls back to the full URL.
-                'posters' => [['url' => 'https://img/b.jpg', 'thumb' => 'https://img/b.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null]],
+                'posters' => [['url' => 'https://img/b.jpg', 'thumb' => 'https://img/b.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null, 'set' => null]],
             ],
         ], $payload['sections']);
     }
@@ -263,7 +270,7 @@ final class ChangePosterTest extends AppTestCase
         $payload = $this->findPosters($source);
 
         self::assertSame(
-            ['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null],
+            ['url' => 'https://img/a.jpg', 'thumb' => 'https://img/a.jpg', 'page' => null, 'attributionRequired' => false, 'creator' => null, 'set' => null],
             $payload['sections'][0]['posters'][0],
         );
     }
@@ -327,6 +334,129 @@ final class ChangePosterTest extends AppTestCase
             [null, 'Ikonok', 'tallinex'],
             array_column($this->allPosters($this->findPosters($source)), 'creator'),
         );
+    }
+
+    public function testFindPostersPublishesTheSetACandidateBelongsTo(): void
+    {
+        $source = $this->fakeSource(PosterSearchResult::found([
+            new PosterCandidate('https://img/a.jpg', source: 'mediux', set: new PosterSetReference(53527, PosterSetType::Collection)),
+            new PosterCandidate('https://img/b.jpg', source: 'some-service-added-later'),
+        ]));
+
+        self::assertSame(
+            [['id' => 53527, 'type' => 'collection'], null],
+            array_column($this->allPosters($this->findPosters($source)), 'set'),
+        );
+    }
+
+    /**
+     * A film's own set holds one poster, so it is only worth opening for a second
+     * copy of that film. Every other kind of set is offered regardless.
+     */
+    public function testAFilmsOwnSetIsOfferedOnlyWhenThereIsAnotherCopy(): void
+    {
+        $result = PosterSearchResult::found([
+            new PosterCandidate('https://img/a.jpg', set: new PosterSetReference(1, PosterSetType::Movie)),
+            new PosterCandidate('https://img/b.jpg', set: new PosterSetReference(2, PosterSetType::Collection)),
+        ]);
+        $sets = fn (): array => array_column($this->allPosters($this->findPosters($this->fakeSource($result))), 'set');
+        $film = ['id' => 1, 'type' => 'movie'];
+        $collection = ['id' => 2, 'type' => 'collection'];
+
+        self::assertSame([null, $collection], $sets(), 'no identifier, so no copy can be found');
+
+        $this->storeTmdbId('593');
+        self::assertSame([null, $collection], $sets(), 'one copy');
+
+        $this->repository()->upsert(new PlexItemRecord('11', 'movie', 'movies', '4K', 'Solaris', 'Solaris-4K.jpg', 1, tmdbId: '593'));
+        self::assertSame([null, $collection], $sets(), 'a copy with no poster on disk cannot be changed');
+
+        file_put_contents($this->postersDir . '/movies/Solaris-4K.jpg', $this->pngBytes(5, 5));
+        self::assertSame([$film, $collection], $sets(), 'two copies');
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     *
+     * @return array{status: string, message: string}
+     */
+    private function changeAskingForJson(array $overrides, string $url = 'https://example.com/p.png'): array
+    {
+        $session = new ArraySession();
+        $app = $this->makeSignedInApp(
+            ['POSTERS_DIR' => $this->postersDir, 'DATA_DIR' => $this->dataDir],
+            $overrides + [SessionInterface::class => static fn (): SessionInterface => $session],
+        );
+        $request = (new ServerRequestFactory())->createServerRequest('POST', '/library/movies/change/url')
+            ->withHeader('Accept', 'application/json')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded');
+        $request->getBody()->write(http_build_query([
+            'filename' => 'Solaris.jpg',
+            'url' => $url,
+            CsrfMiddleware::FIELD => $this->csrfToken($app),
+        ]));
+        $request->getBody()->rewind();
+
+        $response = $app->handle($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+        self::assertNull(
+            (new Flash($session))->pull(),
+            'A message queued here would appear later, on a page it has nothing to do with.',
+        );
+
+        /** @var array{status: string, message: string} $payload */
+        $payload = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $payload;
+    }
+
+    private function imageClient(): ClientInterface
+    {
+        $http = $this->createMock(ClientInterface::class);
+        $http->method('request')->willReturn(new Response(200, [], $this->pngBytes(2, 3)));
+
+        return $http;
+    }
+
+    public function testAChangeReportsItsResultAsDataWhenAsked(): void
+    {
+        $writer = new FakePlexPosterWriter();
+        $http = $this->imageClient();
+
+        $result = $this->changeAskingForJson([
+            ClientInterface::class => static fn (): ClientInterface => $http,
+            PlexPosterWriter::class => static fn (): PlexPosterWriter => $writer,
+        ]);
+
+        self::assertSame(['status' => 'changed', 'message' => 'Poster updated and sent to Plex.'], $result);
+        self::assertSame(['10'], $writer->uploaded);
+    }
+
+    public function testAPosterStoredButNotSentIsReportedAsNeither(): void
+    {
+        $writer = $this->createMock(PlexPosterWriter::class);
+        $writer->method('uploadPoster')->willThrowException(PlexException::itemNotFound());
+        $http = $this->imageClient();
+
+        $result = $this->changeAskingForJson([
+            ClientInterface::class => static fn (): ClientInterface => $http,
+            PlexPosterWriter::class => static fn (): PlexPosterWriter => $writer,
+        ]);
+
+        self::assertSame('not_sent', $result['status']);
+        self::assertStringContainsString('could not be sent to Plex', $result['message']);
+        self::assertSame($this->pngBytes(2, 3), file_get_contents($this->postersDir . '/movies/Solaris.jpg'));
+    }
+
+    public function testAFailedChangeIsReportedAsDataAndKeepsTheOldPoster(): void
+    {
+        $result = $this->changeAskingForJson([], 'not an address');
+
+        self::assertSame('failed', $result['status']);
+        self::assertNotSame('', $result['message']);
+        self::assertSame($this->pngBytes(5, 5), file_get_contents($this->postersDir . '/movies/Solaris.jpg'));
     }
 
     public function testFindPostersPassesTheStoredYearAndType(): void
@@ -412,6 +542,39 @@ final class ChangePosterTest extends AppTestCase
         self::assertGreaterThan(1000, $record->updatedAt);
         self::assertSame('Solaris', $record->title, 'only the id changes');
         self::assertSame(1972, $record->year);
+    }
+
+    /**
+     * The correction used to rebuild the record from a list of fields that left
+     * these two out, so the item dropped out of Related posters until the next
+     * import.
+     */
+    public function testCorrectionKeepsTheShowTitleAndSetLinks(): void
+    {
+        $this->repository()->upsert(new PlexItemRecord(
+            '10',
+            'movie',
+            'movies',
+            'Movies',
+            'Solaris',
+            'Solaris.jpg',
+            1000,
+            '1',
+            year: 1972,
+            tmdbId: '111',
+            parentTitle: 'A Show',
+            setKeys: ['900', '901'],
+        ));
+
+        $this->findPosters($this->fakeSource(PosterSearchResult::found(
+            [new PosterCandidate('https://img/a.jpg')],
+            correctedTmdbId: '603',
+        )));
+
+        $record = $this->storedRecord();
+        self::assertSame('603', $record->tmdbId);
+        self::assertSame('A Show', $record->parentTitle);
+        self::assertSame(['900', '901'], $record->setKeys);
     }
 
     public function testCorrectedItemSendsTheCorrectedIdOnTheNextSearch(): void

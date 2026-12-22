@@ -845,4 +845,30 @@ final class TabSwipeTest extends TestCase
             . 'applied to either is the parallax that makes them overlap.',
         );
     }
+
+    /**
+     * A poster changed from the preview or from a matching set does not go
+     * through submitForm(), which is what discards the held neighbours for every
+     * other change. Each has to say so itself, or a swipe shows the old poster.
+     */
+    public function testChangingAPosterDiscardsTheHeldNeighbours(): void
+    {
+        $script = file_get_contents(dirname(__DIR__, 3) . '/public/assets/gallery.js');
+        self::assertIsString($script);
+
+        self::assertMatchesRegularExpression(
+            "/addEventListener\\('gallery:posters-changed', function \\(\\) \\{\\s*noteLibraryMutation\\(\\);/",
+            $script,
+        );
+        self::assertMatchesRegularExpression(
+            "/dispatch\\(refreshCard\\(category, filename\\)\\s*\\? 'gallery:posters-changed'\\s*: 'gallery:refresh'/",
+            $script,
+            'Changing one poster must discard the held neighbours.',
+        );
+        self::assertStringContainsString(
+            "dispatch(offScreen ? 'gallery:refresh' : 'gallery:posters-changed', {});",
+            $script,
+            'So must applying a matching set.',
+        );
+    }
 }

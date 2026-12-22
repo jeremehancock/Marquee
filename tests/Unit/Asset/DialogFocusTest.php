@@ -171,13 +171,11 @@ final class DialogFocusTest extends TestCase
      * whole file into a test that passes by examining nothing — the one way a
      * tripwire fails silently.
      *
-     * Eleven is what the application declares today: six in the gallery, the
-     * preview, two confirms, the poster actions tray and the menu tray. Raise it
-     * when a twelfth is added; never lower it to make a failure go away.
+     * Raise it when a dialog is added; never lower it to make a failure go away.
      */
     public function testThereAreDialogsToExamine(): void
     {
-        self::assertGreaterThanOrEqual(11, count($this->dialogTags()));
+        self::assertGreaterThanOrEqual(13, count($this->dialogTags()));
     }
 
     /**
@@ -319,6 +317,7 @@ final class DialogFocusTest extends TestCase
         return [
             'Change poster' => ['Change poster'],
             'Preview poster' => ['Preview poster'],
+            'Matching set' => ['Matching set'],
             'Sort order' => ['Sort order'],
             'Import from Plex' => ['Import from Plex'],
             'Orphaned posters' => ['Orphaned posters'],
@@ -506,6 +505,61 @@ final class DialogFocusTest extends TestCase
             'x-ref="' . $ref . '"',
             $this->markup('layout.html.twig'),
             sprintf('$refs.%s must resolve to a control in the topbar scope.', $ref)
+        );
+    }
+
+    /**
+     * Escape closes the matching set review and nothing under it.
+     *
+     * The change dialog, the preview and the review all listen on the window, so
+     * one press reaches all three, in the order they appear in the page. The two
+     * underneath have to ignore it, and the review has to come last: if it ran
+     * first it would already be closed when the preview looked, and the preview
+     * would close too.
+     */
+    public function testEscapeClosesOnlyTheMatchingSetReview(): void
+    {
+        $markup = $this->markup('gallery.html.twig');
+
+        $change = strpos($markup, '@keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false"');
+        $preview = strpos($markup, '@keydown.escape.window="if (!matching.open) closePreview()"');
+        $review = strpos($markup, '@keydown.escape.window="if (matching.open && !looking.open) closeMatching()"');
+
+        self::assertIsInt($change, 'The change dialog must ignore Escape while the review is open.');
+        self::assertIsInt($preview, 'The preview must ignore Escape while the review is open.');
+        $look = strpos($markup, '@keydown.escape.window="closeLook()"');
+
+        self::assertIsInt($review, 'The review must ignore Escape while one of its posters is full screen.');
+        self::assertIsInt($look);
+        self::assertTrue(
+            $change < $preview && $preview < $review && $review < $look,
+            'Each overlay must come after what it covers.',
+        );
+    }
+
+    /**
+     * Every way out of the review goes through the one function that can refuse,
+     * so nothing hides it while posters are still being changed.
+     */
+    public function testTheReviewCannotCloseWhilePostersAreBeingChanged(): void
+    {
+        self::assertStringNotContainsString('matching.open = false', $this->markup('gallery.html.twig'));
+        self::assertMatchesRegularExpression(
+            '/closeMatching: function \(\) \{\s*if \(this\.matching\.running\) \{ return; \}/',
+            $this->script(),
+        );
+    }
+
+    /**
+     * After a set has changed something, closing the review closes what is under it,
+     * as a single change does. After nothing has, it goes back to the preview.
+     */
+    public function testClosingAnAppliedSetClosesEverything(): void
+    {
+        self::assertMatchesRegularExpression(
+            "/var applied = this\.matchingCount\('changed'\) \+ this\.matchingCount\('not_sent'\) > 0;"
+            . '.*?if \(applied\) \{\s*this\.closePreview\(\);\s*this\.change\.open = false;\s*\}/s',
+            $this->script(),
         );
     }
 }

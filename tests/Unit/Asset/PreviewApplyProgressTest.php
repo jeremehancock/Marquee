@@ -137,10 +137,13 @@ final class PreviewApplyProgressTest extends TestCase
         // own literal, openPreview and closePreview). One of them missing the
         // flag would silently reset it to undefined mid-flow — which is exactly
         // how the overlay ends up bound to nothing.
-        $literals = substr_count($source, 'loaded: false');
+        //
+        // Found by `confirming` as well, because the full-screen look at one poster
+        // of a matching set also has a `loaded` and has nothing to apply.
+        $literals = (int) preg_match_all('/loaded: false,\s*confirming: false/', $source);
         $flags = substr_count($source, 'applying: false');
 
-        self::assertGreaterThan(0, $literals);
+        self::assertSame(3, $literals);
         self::assertSame(
             $literals,
             $flags,

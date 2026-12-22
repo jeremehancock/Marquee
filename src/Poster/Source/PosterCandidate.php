@@ -51,6 +51,9 @@ final class PosterCandidate
      *                         service requires them to be named. Its presence is
      *                         the whole trigger: such a candidate is not marked
      *                         `attributionRequired`, and may have no `page`.
+     * @param ?PosterSetReference $set the set this poster was made as part of, when
+     *                                 the source reports one. Its presence is the
+     *                                 whole trigger for offering that set.
      */
     public function __construct(
         public readonly string $url,
@@ -63,6 +66,7 @@ final class PosterCandidate
         public readonly ?string $page = null,
         public readonly bool $attributionRequired = false,
         public readonly ?string $creator = null,
+        public readonly ?PosterSetReference $set = null,
     ) {
     }
 
