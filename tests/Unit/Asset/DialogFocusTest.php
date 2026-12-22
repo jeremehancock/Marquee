@@ -562,4 +562,44 @@ final class DialogFocusTest extends TestCase
             $this->script(),
         );
     }
+
+    /**
+     * Escape reaches every overlay's handler, open or not. The orphans tray's
+     * redraws the grid, so without its guard every Escape replaced the card that
+     * had just been given focus back, and left focus on the document body.
+     */
+    public function testEscapeDoesNotRedrawTheGridForAShutOrphansTray(): void
+    {
+        self::assertMatchesRegularExpression(
+            '#closeOrphans: function \(\) \{(?:\s*//[^\n]*)*\s*if \(!this\.orphansOpen\) \{ return; \}#',
+            $this->script(),
+        );
+    }
+
+    /**
+     * Applying a poster closes the change dialog a frame before the preview over
+     * it. The preview has to inherit the way back to the card, or it returns focus
+     * to a dialog that is about to disappear.
+     */
+    public function testAnOverlayInheritsTheWayBackFromOneClosedUnderneathIt(): void
+    {
+        self::assertStringContainsString(
+            'if (above.origin.indexOf(closed.dialog) !== -1) { above.origin = closed.origin; }',
+            $this->focusManagerCode(),
+        );
+    }
+
+    /**
+     * Redrawing the grid replaces the card holding focus. Both sides of that have
+     * to look for its replacement: the redraw itself, when the card has focus, and
+     * the focus manager, when an overlay that will return to the card is open.
+     */
+    public function testFocusSurvivesARedrawOfTheGrid(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/results\.innerHTML = html;\s*if \(lost\) \{ refocus\(lost\); \}/',
+            $this->script(),
+        );
+        self::assertStringContainsString('redrawnControl(chain[0])', $this->focusManagerCode());
+    }
 }

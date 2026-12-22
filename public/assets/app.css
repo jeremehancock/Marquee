@@ -2580,6 +2580,13 @@ h1 {
     outline: none;
 }
 
+/* The same for the poster results, which take focus only when the card that had
+   it is gone, after a delete for example. A place to continue from, not a
+   control. */
+#results:focus {
+    outline: none;
+}
+
 /* Dimmed and blurred, not merely dimmed. Dimming alone leaves the page legible
    behind the dialog and it keeps competing for attention; blurring pushes it
    back to texture while still showing the user where they were. */
