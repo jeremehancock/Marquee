@@ -647,7 +647,9 @@ item, which usually still has the poster you had before.
   the item is matched in Plex, then run an import to pick the identifier up.
 - It's in a library you've excluded.
 
-Not every poster belongs to a set. When one doesn't, there's no button.
+Not every poster belongs to a set. When one doesn't, there's no button. There's
+also none when the set is only for the one film you're looking at, unless you have
+that film more than once, such as in HD and 4K.
 
 **A poster I picked was "too large"**
 Some artwork, on Mediux especially, is uploaded at very high quality. If a poster

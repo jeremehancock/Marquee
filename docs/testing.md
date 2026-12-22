@@ -300,6 +300,7 @@ press **View matching set**.
 | A poster over **Maximum upload size** | That one fails with the reason, and the others are still changed |
 | Closing while it runs | Refused, by Escape, the backdrop and dragging the tray down alike |
 | A set with only one poster | Says it is the only poster in the set, as plain text and not as a warning |
+| A poster in a film's own set (its Mediux page shows just that film) | **View matching set** only if the library has a second copy of the film |
 | A TMDB poster | No **View matching set** button |
 
 **Every candidate links back to where it came from**, in two places: a corner

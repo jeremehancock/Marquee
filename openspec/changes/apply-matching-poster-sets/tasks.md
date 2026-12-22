@@ -35,6 +35,7 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 - [x] 6.5 Check Escape and focus: Escape closes only the review, focus returns to **View matching set**, and nothing closes while posters are being changed. Verify by keyboard in a browser, and pin the Escape guards in a test.
 - [x] 6.6 Discard the neighbouring categories held for the phone swipe after a single poster is changed, as a matching set does. Verify in a browser that both neighbours are fetched again after the change, and pin it in `TabSwipeTest`.
 - [x] 6.7 Tell a set of one poster apart from a set whose other posters are for items not in the library, and show both as plain text. Verify in `MatchingSetTest`.
+- [x] 6.8 Leave a film's own set out of the search results unless the library has another copy of the film. Verify in `ChangePosterTest` with no identifier, one copy, a copy with no poster file, and two copies.
 
 ## 7. Docs
 

@@ -3,7 +3,9 @@
 ### Requirement: A candidate that belongs to a set offers the matching set
 When the poster source reports that a candidate belongs to a set, its full-screen
 preview SHALL offer to view that set. The offer SHALL depend only on the candidate
-carrying a set, never on which service supplied it. The set SHALL be requested only
+carrying a set, never on which service supplied it, with one exception: a film's own set
+holds a poster for that film alone, so it SHALL be offered only when the library has
+another copy of the film to change. The set SHALL be requested only
 when the user asks for it, and viewing it SHALL change nothing.
 
 #### Scenario: Candidate in a set
@@ -13,6 +15,16 @@ when the user asks for it, and viewing it SHALL change nothing.
 #### Scenario: Candidate in no set
 - **WHEN** a user previews a candidate that carries no set
 - **THEN** no such action is shown
+
+#### Scenario: A film's own set, with one copy of the film
+- **WHEN** a user previews a candidate that belongs to a film's own set, and their
+  library has one copy of that film
+- **THEN** no such action is shown
+
+#### Scenario: A film's own set, with two copies of the film
+- **WHEN** a user previews the same candidate, and their library has the film in both an
+  HD and a 4K library
+- **THEN** the preview offers "View matching set"
 
 #### Scenario: The set cannot be loaded
 - **WHEN** a user opens a matching set and it cannot be retrieved

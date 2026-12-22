@@ -29,6 +29,7 @@ use App\Poster\Source\PosterSection;
 use App\Poster\Source\PosterSet;
 use App\Poster\Source\PosterSetOutcome;
 use App\Poster\Source\PosterSetReference;
+use App\Poster\Source\PosterSetType;
 use App\Poster\Source\PosterSource;
 use App\Poster\Upload\UploadException;
 use App\Support\Flash;
@@ -336,7 +337,9 @@ final class ChangePosterController
         // required credit is keyed on. `creator` is a person who has to be named
         // with their poster, and the preview shows it whenever it is there. `set`
         // names the matching set the poster belongs to, and its presence is the
-        // only thing the offer to view that set is keyed on.
+        // only thing the offer to view that set is keyed on. So it is left out for a
+        // film's own set when there is no second copy of the film: that set holds one
+        // poster, and opening it would show nothing new.
         //
         // `source` stays off the payload, even though it would be the obvious
         // way to spot a TVmaze poster. Keying the credit on a provider name
@@ -344,6 +347,8 @@ final class ChangePosterController
         // service licensed this way a client release rather than a server one —
         // and withholding the slug is what makes writing that check take a
         // payload change first, rather than a one-line edit in a template.
+        $offerFilmSets = $type === PlexMediaType::Movie
+            && $this->matchingSet->hasOtherCopies($record, $result->correctedTmdbId ?? $record->tmdbId);
         $sections = array_map(
             static fn (PosterSection $s): array => [
                 'label' => $s->label,
@@ -354,7 +359,7 @@ final class ChangePosterController
                         'page' => $c->page,
                         'attributionRequired' => $c->attributionRequired,
                         'creator' => $c->creator,
-                        'set' => $c->set === null
+                        'set' => $c->set === null || ($c->set->type === PosterSetType::Movie && !$offerFilmSets)
                             ? null
                             : ['id' => $c->set->id, 'type' => $c->set->type->value],
                     ],

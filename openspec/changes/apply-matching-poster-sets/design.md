@@ -52,6 +52,8 @@ What Marquee already records for each item (`plex_items`): its type, TMDB id (a 
 
 The set is reached from a poster the user is already looking at. That poster shows the style, and no new page or search is needed. The button shows whenever the candidate carries a `set`, never because of which service sent it.
 
+One exception, decided after trying it: a set of type `movie` only ever holds one film's poster, so opening it showed the poster the user was already looking at. The server leaves such a set out of the search results unless the library has another copy of the film. Small show and collection sets still show the button, because finding out their size would take a request for every preview.
+
 The set is requested only when the button is pressed. Asking on every preview would send Mediux requests nobody needed. The cost is that the review sometimes opens to find that nothing else in the library is covered, and it has to say so plainly.
 
 ### Decision 2: Match on the server, by identifier

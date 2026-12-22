@@ -31,6 +31,30 @@ final class MatchingSet
     }
 
     /**
+     * Whether the library has another copy of this film to change.
+     *
+     * A film's set holds one poster, for that film, so opening it is only useful
+     * for a second copy, such as a 4K one. Without one it would list just the
+     * poster the user is already looking at.
+     *
+     * @param ?string $tmdbId the film's id, which a search may have just corrected
+     */
+    public function hasOtherCopies(PlexItemRecord $film, ?string $tmdbId): bool
+    {
+        if ($tmdbId === null) {
+            return false;
+        }
+
+        foreach ($this->items->findByTmdbId(PlexMediaType::Movie->value, $tmdbId) as $copy) {
+            if ($copy->ratingKey !== $film->ratingKey && $this->isAvailable($copy)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param PlexItemRecord $start      the item the set was opened from
      * @param string         $previewUrl the poster that was being previewed for it
      */

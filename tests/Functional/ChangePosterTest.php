@@ -350,6 +350,32 @@ final class ChangePosterTest extends AppTestCase
     }
 
     /**
+     * A film's own set holds one poster, so it is only worth opening for a second
+     * copy of that film. Every other kind of set is offered regardless.
+     */
+    public function testAFilmsOwnSetIsOfferedOnlyWhenThereIsAnotherCopy(): void
+    {
+        $result = PosterSearchResult::found([
+            new PosterCandidate('https://img/a.jpg', set: new PosterSetReference(1, PosterSetType::Movie)),
+            new PosterCandidate('https://img/b.jpg', set: new PosterSetReference(2, PosterSetType::Collection)),
+        ]);
+        $sets = fn (): array => array_column($this->allPosters($this->findPosters($this->fakeSource($result))), 'set');
+        $film = ['id' => 1, 'type' => 'movie'];
+        $collection = ['id' => 2, 'type' => 'collection'];
+
+        self::assertSame([null, $collection], $sets(), 'no identifier, so no copy can be found');
+
+        $this->storeTmdbId('593');
+        self::assertSame([null, $collection], $sets(), 'one copy');
+
+        $this->repository()->upsert(new PlexItemRecord('11', 'movie', 'movies', '4K', 'Solaris', 'Solaris-4K.jpg', 1, tmdbId: '593'));
+        self::assertSame([null, $collection], $sets(), 'a copy with no poster on disk cannot be changed');
+
+        file_put_contents($this->postersDir . '/movies/Solaris-4K.jpg', $this->pngBytes(5, 5));
+        self::assertSame([$film, $collection], $sets(), 'two copies');
+    }
+
+    /**
      * @param array<string, mixed> $overrides
      *
      * @return array{status: string, message: string}

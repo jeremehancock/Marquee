@@ -444,9 +444,9 @@
             </div>
             <div class="viewer__actions" x-show="!preview.confirming">
                 <button type="button" class="btn btn--accent" @click="preview.confirming = true">Use this poster</button>
-                {# Offered whenever the poster belongs to a set, and for no other
-                   reason: which service sent it is not known here and is not the
-                   question. #}
+                {# Offered whenever the poster arrived with a set, and for no other
+                   reason. The server leaves out a set not worth opening; which
+                   service sent it is not known here and is not the question. #}
                 <button type="button" class="btn" x-show="preview.set" @click="openMatching()">View matching set</button>
                 <button type="button" class="btn" @click="closePreview()">Close</button>
             </div>
