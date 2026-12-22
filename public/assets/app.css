@@ -2172,13 +2172,40 @@ h1 {
     overflow: hidden;
 }
 
+.find-item__open {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: zoom-in;
+}
+
+/* Drawn over the poster rather than as an outline: the frame clips anything
+   outside it, and an outline inside it would sit behind the image. The dark
+   inner line keeps the ring visible on artwork close to its own colour. */
+.find-item__open:focus-visible {
+    outline: none;
+}
+
+.find-item__open:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--accent);
+    border-radius: var(--radius-xs);
+    outline: 2px solid var(--bg);
+    outline-offset: -5px;
+}
+
 .find-item__img {
     position: relative;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    cursor: zoom-in;
 }
 
 /* The credit link on a candidate whose service requires one (see the template).

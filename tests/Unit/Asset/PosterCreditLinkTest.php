@@ -256,7 +256,7 @@ final class PosterCreditLinkTest extends TestCase
 
     /**
      * Opening the link must not be a way to leave the app by accident, and must
-     * not double as choosing the poster. The anchor is a sibling of the image
+     * not double as choosing the poster. The anchor is a sibling of the button
      * that carries the preview click, and stops the event.
      */
     public function testTheGridCreditDoesNotHijackTheCandidatesOwnAction(): void
@@ -265,10 +265,23 @@ final class PosterCreditLinkTest extends TestCase
 
         self::assertStringContainsString('@click.stop', $markup);
         self::assertMatchesRegularExpression(
-            '/<img class="find-item__img"[^>]*@click="openPreview\(/s',
+            '/<button type="button" class="find-item__open"[^>]*@click="openPreview\((?:(?!<\/button>).)*<img class="find-item__img"(?:(?!<\/button>).)*<\/button>\s*(?:\{#.*?#\}\s*)?<a class="find-item__credit"/s',
             $markup,
-            'The thumbnail itself must keep the press that opens the preview.',
+            'The poster itself must keep the press that opens the preview.',
         );
+    }
+
+    /**
+     * A bare image answers a click and nothing else, so with one in either grid a
+     * keyboard user can reach the source link but not the poster.
+     */
+    public function testEveryPosterOnOfferIsANamedButton(): void
+    {
+        $markup = $this->markup();
+
+        self::assertSame(2, preg_match_all('/<button type="button" class="find-item__open"[^>]*:aria-label="/s', $markup));
+        self::assertSame(2, preg_match_all('/<img class="find-item__img"/', $markup));
+        self::assertDoesNotMatchRegularExpression('/<img class="find-item__img"[^>]*@click/s', $markup);
     }
 
     /**
