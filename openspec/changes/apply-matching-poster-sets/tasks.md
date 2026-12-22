@@ -37,6 +37,7 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 - [x] 6.7 Tell a set of one poster apart from a set whose other posters are for items not in the library, and show both as plain text. Verify in `MatchingSetTest`.
 - [x] 6.8 Leave a film's own set out of the search results unless the library has another copy of the film. Verify in `ChangePosterTest` with no identifier, one copy, a copy with no poster file, and two copies.
 - [x] 6.9 Open any poster in the review full screen, above the review, with the creator and source link on new ones. Verify in a browser that ticks are kept, Escape closes only the poster, focus returns to the thumbnail, and it works while posters are being changed; pin it in `DialogFocusTest`, `TrayDismissalTest` and `PosterCreditLinkTest`.
+- [x] 6.10 Keep the preview's three buttons on one row on a phone. Verify in a browser at 320, 360, 390 and 430px, and that the two-button and confirm rows are unchanged.
 
 ## 7. Docs
 

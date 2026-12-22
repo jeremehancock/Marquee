@@ -3879,6 +3879,22 @@ h1 {
         padding-inline: 14px;
     }
 
+    /* With View matching set between them the usual widths need two rows. Sized to
+       their words instead, all three share one row down to 320px. Wrapping is still
+       allowed, for anyone with larger text. */
+    .viewer__actions--three {
+        gap: 6px;
+    }
+
+    .viewer__actions--three .btn,
+    .viewer__actions--three .btn--accent,
+    .viewer__actions--three .btn:not(.btn--accent) {
+        min-width: 0;
+        padding-inline: clamp(6px, calc(6px + (100vw - 320px) * 0.08), 14px);
+        font-size: clamp(0.78rem, 3.7vw, 0.95rem);
+        white-space: nowrap;
+    }
+
     /* The panel has no padding of its own at this width, so each part that does
        not scroll brings its own, and the last one clears the home indicator. */
     .matching .modal__body {

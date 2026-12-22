@@ -415,7 +415,7 @@ final class PosterCreditLinkTest extends TestCase
     public function testTheCreatorOutlastsTheConfirmStep(): void
     {
         self::assertMatchesRegularExpression(
-            '/<div class="viewer__source".*?<\/div>\s*<div class="viewer__actions" x-show="!preview\.confirming">/s',
+            '/<div class="viewer__source".*?<\/div>\s*<div class="viewer__actions" x-show="!preview\.confirming"[^>]*>/s',
             $this->markup(),
         );
     }

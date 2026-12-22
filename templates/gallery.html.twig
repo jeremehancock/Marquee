@@ -442,7 +442,7 @@
                    :href="preview.page" target="_blank" rel="noopener"
                    x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
             </div>
-            <div class="viewer__actions" x-show="!preview.confirming">
+            <div class="viewer__actions" x-show="!preview.confirming" :class="preview.set ? 'viewer__actions--three' : ''">
                 <button type="button" class="btn btn--accent" @click="preview.confirming = true">Use this poster</button>
                 {# Offered whenever the poster arrived with a set, and for no other
                    reason. The server leaves out a set not worth opening; which
