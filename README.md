@@ -28,6 +28,7 @@ built spec-first with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
   [Unraid](#installing-on-unraid) ·
   [Moving from Posteria](#moving-from-posteria)
 - **Use it:** [Usage](#usage) ·
+  [Matching sets](#matching-sets) ·
   [Locking posters in Plex](#locking-posters-in-plex) ·
   [Configuration](#configuration) ·
   [Connecting to Plex](#connecting-to-plex) ·
@@ -48,7 +49,7 @@ built spec-first with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
   **Find Posters**.
 - **View matching set:** when a Find Posters result belongs to a set, apply the
   whole set in one go: a show with its seasons, or a film collection with its
-  films.
+  films. [How matching sets work](#matching-sets).
 - **Send to Plex** or **Fetch from Plex:** re-apply and lock the poster Marquee
   has stored, or pull in the one Plex has now.
 - **Related posters:** see a show with all its seasons, or a film with the rest
@@ -235,6 +236,52 @@ works even when the films share no words in their names.
   Best and Last") and says how many posters it would find. It never widens the
   search on its own.
 - A collection that is missing a film your library holds gets the same offer.
+
+### Matching sets
+
+Some posters in **Find Posters** are part of a set: one creator's matching artwork for
+a whole show and its seasons, or a film collection and its films. Marquee can apply the
+whole set in one go.
+
+1. Open **Change poster → Find Posters** on any item in the show or collection, and tap
+   a poster you like.
+2. If it belongs to a set, choose **View matching set**. You see each item in your
+   library that the set has a poster for, with its current poster beside the new one.
+   Tap any poster to see it full screen. Nothing has changed yet.
+3. Untick anything you want to leave alone, then press **Change posters** (the button
+   says how many).
+
+Each poster is stored, sent to Plex and locked, just like changing one yourself. They're
+done one at a time, so keep the page open. **Stop** finishes the current one and leaves
+the rest alone. If any fail, the others still go through, and **Retry failed** tries
+just those again.
+
+There's no single undo for a whole set. To go back, use **Plex Posters** on each item,
+which usually still has the poster you had before.
+
+#### How Marquee decides what to list
+
+- **Films, shows and seasons** are matched by the ID Plex has for them, never by title,
+  so a poster can't land on a different film with the same name.
+- **More than one copy** of a film or show, such as HD and 4K, means each copy is
+  listed with the name of its library.
+- **Not in this set** lists the rest of the show or collection: items you have that the
+  set has no poster for. They aren't changed.
+
+#### Which collections are listed
+
+Collections have no such ID, so Marquee looks at your Plex collections that hold films
+from the set, and compares their names and films with it:
+
+| Your Plex collection | Example, for an "Austin Powers Collection" set | What happens |
+| --- | --- | --- |
+| Has the same name as the set's | "Austin Powers" | Listed and ticked |
+| Has a different name, and the set covers more than half of its films | "Austin Powers Trilogy" | Listed, but not ticked |
+| Has a different name, and the set covers half of its films or fewer | "Will Ferrell" | Not listed |
+| Is the one you opened the set from | Any name | Listed and ticked |
+
+Capital letters, punctuation and the word "Collection" at the end of a name don't
+matter. The films counted are the ones from your last import.
 
 ### Poster Wall
 
@@ -729,42 +776,27 @@ If Find Posters already works well for you, there's nothing here you need to do.
 
 </details>
 
-### Matching sets
-
-<details>
-<summary><strong>How do I give a whole show or film collection matching posters?</strong></summary>
-
-1. Open **Change poster → Find Posters** on any item in it and tap a poster you like.
-2. If that poster belongs to a set, choose **View matching set**. It lists every item in
-   your library the set has a poster for, with the current poster beside the new one.
-   Tap any poster to see it full screen.
-3. Untick any you want to keep as they are, then press **Change posters** (the button
-   says how many).
-
-They're changed one at a time, so keep the page open. **Stop** finishes the one in
-progress and leaves the rest alone. **Retry failed** tries again with any that didn't
-work.
-
-A Plex collection with a different name from the set's starts unticked, in case it's
-your own mix of films.
-
-There's no single undo for a whole set. To go back, use **Plex Posters** on each item,
-which usually still has the poster you had before.
-
-</details>
+### Matching set problems
 
 <details>
 <summary><strong>Why is something missing from a matching set?</strong></summary>
 
-- **It's under "Not in this set":** the creator didn't make a poster for it.
-- **It isn't listed at all:** Marquee only matches items by the identifier Plex has for
-  them, never by title, so that a poster can't land on the wrong film. Check the item is
-  matched in Plex, then run an import to pick the identifier up.
+- **It's under "Not in this set":** the set has no poster for it.
+- **It's a film, show or season that isn't listed at all:** Plex may not have identified
+  it. Check that it's matched in Plex, then run an import so Marquee picks that up.
+- **It's a collection:** if its name is different from the set's, it's only listed when
+  the set covers more than half of its films. To change it anyway, open the set from the
+  collection itself. [How collections are chosen](#which-collections-are-listed).
 - **It's in a library you've excluded.**
 
-**No "View matching set" button?** Not every poster belongs to a set. There's also no
-button when the set is only for the one film you're looking at, unless you have that film
-more than once, such as in HD and 4K.
+</details>
+
+<details>
+<summary><strong>Why is there no "View matching set" button?</strong></summary>
+
+Not every poster belongs to a set. There's also no button when the set is only for the
+one film you're looking at, unless you have that film more than once, such as in HD
+and 4K.
 
 </details>
 

@@ -90,7 +90,11 @@ final class MatchingSet
         $collections = $this->collectionsHolding($matched);
         foreach ($collections as $collection) {
             $position = $this->positionForCollection($set, $collection);
-            if ($position !== null && !isset($matched[$collection->ratingKey])) {
+            if (
+                $position !== null
+                && !isset($matched[$collection->ratingKey])
+                && $this->belongsWith($set, $collection, $start, $matched)
+            ) {
                 $positions[$collection->ratingKey] = $position;
                 $matched[$collection->ratingKey] = $collection;
             }
@@ -161,7 +165,8 @@ final class MatchingSet
     }
 
     /**
-     * The Plex collections that hold at least one of the matched films.
+     * The Plex collections that hold at least one of the matched films. That alone
+     * does not make one worth offering: see belongsWith().
      *
      * @param array<string, PlexItemRecord> $matched
      *
@@ -186,8 +191,41 @@ final class MatchingSet
     }
 
     /**
-     * The collection poster to offer for a Plex collection: the one whose name
-     * agrees, else the first the set has.
+     * Whether a collection found through its films is one the set is for, rather
+     * than the user's own mix, such as a genre or an actor, that shares a film.
+     *
+     * Its name agreeing settles it. Otherwise the set has to match more than half
+     * of its films, which is how a collection the user renamed is still found.
+     * Exactly half is not enough: a two-film mix sharing one film is still a mix.
+     *
+     * The user may have started from the collection itself. It is normally paired
+     * with the previewed poster before this is asked, but not when that poster has
+     * since left the set.
+     *
+     * @param array<string, PlexItemRecord> $matched
+     */
+    private function belongsWith(PosterSet $set, PlexItemRecord $collection, PlexItemRecord $start, array $matched): bool
+    {
+        if ($collection->ratingKey === $start->ratingKey || $this->isNamedInSet($set, $collection)) {
+            return true;
+        }
+
+        // The collection's own record comes back too, so only films are counted.
+        $films = array_filter(
+            $this->items->findBySetKey($collection->ratingKey),
+            static fn (PlexItemRecord $item): bool => $item->mediaType === PlexMediaType::Movie->value,
+        );
+        $covered = array_filter(
+            $films,
+            static fn (PlexItemRecord $film): bool => isset($matched[$film->ratingKey]),
+        );
+
+        return count($covered) * 2 > count($films);
+    }
+
+    /**
+     * The collection poster for a Plex collection: the one whose name agrees, else
+     * the first the set has. Whether to offer it at all is belongsWith()'s answer.
      */
     private function positionForCollection(PosterSet $set, PlexItemRecord $collection): ?int
     {
@@ -206,9 +244,10 @@ final class MatchingSet
     }
 
     /**
-     * Everything starts ticked except a collection that only shares a film with
-     * the set. "Sci-Fi Favorites" may hold The Matrix without being The Matrix
-     * Collection, and its poster should not be replaced unless the user says so.
+     * Everything starts ticked except a collection offered only because the set
+     * matched most of its films. "Neo's Films" may well be The Matrix Collection
+     * renamed, but that is a guess, so its poster is not replaced unless the user
+     * says so.
      */
     private function startsSelected(PlexItemRecord $item, PlexItemRecord $start, PosterSetItem $entry): bool
     {

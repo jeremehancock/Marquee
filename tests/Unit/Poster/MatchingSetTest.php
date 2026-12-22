@@ -241,10 +241,11 @@ final class MatchingSetTest extends TestCase
     public function testACollectionIsSelectedOnlyWhenItsNameAgrees(): void
     {
         $this->have(PlexMediaType::Collection, 'named', 'the matrix!', sets: ['named']);
-        $this->have(PlexMediaType::Collection, 'mix', 'Sci-Fi Favorites', sets: ['mix']);
-        $start = $this->have(PlexMediaType::Movie, 'film', 'The Matrix', '603', sets: ['named', 'mix']);
+        $this->have(PlexMediaType::Collection, 'renamed', "Neo's Films", sets: ['renamed']);
+        $start = $this->have(PlexMediaType::Movie, 'film', 'The Matrix', '603', sets: ['named', 'renamed']);
+        $this->have(PlexMediaType::Movie, 'second', 'The Matrix Reloaded', '604', sets: ['renamed'], file: false);
         $this->have(PlexMediaType::Movie, 'extra', 'The Animatrix', '55931', sets: ['named']);
-        $this->have(PlexMediaType::Movie, 'unrelated', 'Alien', '348', sets: ['mix']);
+        $this->have(PlexMediaType::Movie, 'unrelated', 'Alien', '348', sets: ['renamed']);
         $this->have(PlexMediaType::Movie, 'unknown', 'A Fan Edit', sets: ['named']);
 
         $review = $this->review(
@@ -253,13 +254,99 @@ final class MatchingSetTest extends TestCase
             [],
             $this->entry(PlexMediaType::Collection, 'cover', title: 'The Matrix Collection'),
             $this->entry(PlexMediaType::Movie, 'film', '603'),
+            $this->entry(PlexMediaType::Movie, 'second', '604'),
         );
 
-        self::assertEqualsCanonicalizing(['named', 'mix', 'film'], array_keys($this->given($review)));
+        self::assertEqualsCanonicalizing(['named', 'renamed', 'film'], array_keys($this->given($review)));
         self::assertEqualsCanonicalizing(['named', 'film'], $this->selected($review));
-        // Not "Alien": that is the user's own mix. Not the fan edit either: with no
+        // Not "Alien": its collection is not known to be the set's. Not the fan edit either: with no
         // identifier, saying the set lacks it would be a guess.
         self::assertSame(['extra'], $this->notCovered($review));
+    }
+
+    /**
+     * A library with one collection and its films, reviewed from the first film
+     * against a set for "Austin Powers Collection" holding films 1, 2 and 3.
+     *
+     * @param list<?string> $filmIds the TMDB id of each film in the collection
+     */
+    private function reviewCollection(string $name, array $filmIds): MatchingSetReview
+    {
+        $this->have(PlexMediaType::Collection, 'collection', $name, sets: ['collection']);
+        $films = [];
+        foreach ($filmIds as $index => $id) {
+            $films[] = $this->have(PlexMediaType::Movie, 'film' . $index, 'Film ' . $index, $id, sets: ['collection']);
+        }
+
+        return $this->review(
+            $films[0],
+            'one',
+            [],
+            $this->entry(PlexMediaType::Collection, 'cover', title: 'Austin Powers Collection'),
+            $this->entry(PlexMediaType::Movie, 'one', '1'),
+            $this->entry(PlexMediaType::Movie, 'two', '2'),
+            $this->entry(PlexMediaType::Movie, 'three', '3'),
+        );
+    }
+
+    public function testAMixSharingAFewFilmsIsLeftOutWithoutMention(): void
+    {
+        $review = $this->reviewCollection('Will Ferrell', ['1', '2', '10', '11', '12']);
+
+        self::assertSame(['film0' => 'one', 'film1' => 'two'], $this->given($review));
+        self::assertSame([], $this->notCovered($review));
+    }
+
+    public function testARenamedCollectionIsOfferedButNotSelected(): void
+    {
+        $review = $this->reviewCollection('Austin Powers Trilogy', ['1', '2', '3']);
+
+        self::assertSame('cover', $this->given($review)['collection'] ?? null);
+        self::assertSame(['film0', 'film1', 'film2'], $this->selected($review));
+    }
+
+    public function testACollectionWithExactlyHalfItsFilmsMatchedIsLeftOut(): void
+    {
+        $review = $this->reviewCollection('Comedy Night', ['1', '10']);
+
+        self::assertSame(['film0' => 'one'], $this->given($review));
+    }
+
+    public function testACollectionOfTheSameNameIsSelectedHoweverFewFilmsMatch(): void
+    {
+        $review = $this->reviewCollection('Austin Powers', ['1', '10', '11', '12']);
+
+        self::assertSame(['collection', 'film0'], $this->selected($review));
+    }
+
+    /**
+     * The only identified film is matched, so leaving the other out of the count
+     * would make this the whole collection rather than half of it.
+     */
+    public function testAFilmWithNoIdentifierCountsTowardTheTotal(): void
+    {
+        $review = $this->reviewCollection('Comedy Night', ['1', null]);
+
+        self::assertSame(['film0' => 'one'], $this->given($review));
+    }
+
+    public function testAStartingCollectionIsKeptWhenThePreviewedPosterIsGone(): void
+    {
+        $start = $this->have(PlexMediaType::Collection, 'mix', 'Will Ferrell', sets: ['mix']);
+        $this->have(PlexMediaType::Movie, 'film', 'Austin Powers', '1', sets: ['mix']);
+        $this->have(PlexMediaType::Movie, 'elf', 'Elf', '10', sets: ['mix']);
+        $this->have(PlexMediaType::Movie, 'anchorman', 'Anchorman', '11', sets: ['mix']);
+
+        $review = $this->review(
+            $start,
+            'gone',
+            [],
+            $this->entry(PlexMediaType::Collection, 'cover', title: 'Austin Powers Collection'),
+            $this->entry(PlexMediaType::Movie, 'one', '1'),
+        );
+
+        self::assertSame(['mix' => 'cover', 'film' => 'one'], $this->given($review));
+        self::assertSame(['mix', 'film'], $this->selected($review));
     }
 
     public function testACollectionTheUserStartedFromIsAlwaysSelected(): void

@@ -291,7 +291,8 @@ press **View matching set**.
 | A **show** set, opened from one of its seasons | The show and every season the set covers, Specials included, each with its current and new poster |
 | A season the set lacks | Listed under "Not in this set", with no checkbox |
 | A **collection** set, opened from one of its films | The films, and the Plex collection. The collection is ticked if its name matches the set's |
-| A differently named collection holding one of the films | Listed but not ticked |
+| A mixed collection (a genre, an actor) where the set covers half of its films or fewer | Not listed anywhere, including under "Not in this set" |
+| A renamed collection where the set covers more than half of its films | Listed but not ticked |
 | The same film in two libraries | Both listed, each naming its library |
 | The creator | "Posters by" and the name, still visible with the list scrolled to its end. A missing name is worth blocking a release for |
 | Tap a current or new poster in the list | It opens full screen, and closing it returns to the list with the same ticks. A new one names its creator |
