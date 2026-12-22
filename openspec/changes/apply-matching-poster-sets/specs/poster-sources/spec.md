@@ -85,12 +85,23 @@ selected to begin with, except as stated for collections. The action that applie
 SHALL say how many posters it will change and SHALL be unavailable when none is
 selected.
 
+The user SHALL be able to open any poster in the review full screen, current or new,
+without changing what is selected. A new poster shown this way SHALL name its creator
+and link to its source page when it has them. Closing it SHALL return to the review as
+it was.
+
 Related library items the set has no poster for SHALL be listed as not covered. Closing
 the review SHALL change nothing and SHALL return the user to the preview.
 
 #### Scenario: Leaving one out
 - **WHEN** a user unticks one of six offered items and applies the set
 - **THEN** the action reads as changing five posters, and the sixth is not changed
+
+#### Scenario: Looking at a poster full screen
+- **WHEN** a user unticks one item, opens another item's new poster full screen, and
+  closes it
+- **THEN** the poster was shown full screen with its creator's name, the review is still
+  open, and the same items are selected as before
 
 #### Scenario: A season the set does not cover
 - **WHEN** a set covers seasons 1 to 5 and the library has season 6 of that show

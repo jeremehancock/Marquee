@@ -277,6 +277,11 @@ final class TrayDismissalTest extends TestCase
         );
         self::assertGreaterThan(
             $this->zIndex($css, '.modal--over-preview'),
+            $this->zIndex($css, '.viewer--over-review'),
+            'A poster opened from the review must cover it.',
+        );
+        self::assertGreaterThan(
+            $this->zIndex($css, '.viewer--over-review'),
             $this->zIndex($css, '.toast'),
             'A message must still show over every dialog.',
         );

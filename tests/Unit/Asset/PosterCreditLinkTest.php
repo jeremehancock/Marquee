@@ -275,13 +275,13 @@ final class PosterCreditLinkTest extends TestCase
      * Every credit link leaves the application, so each opens in a new browsing
      * context and neither hands the opener over.
      */
-    public function testBothCreditLinksOpenSafelyInANewContext(): void
+    public function testTheCreditLinksOpenSafelyInANewContext(): void
     {
         $markup = $this->markup();
 
         preg_match_all('/<a class="(?:find-item|viewer)__credit".*?>/s', $markup, $anchors);
 
-        self::assertCount(2, $anchors[0], 'Expected exactly the two credit links.');
+        self::assertCount(3, $anchors[0], 'Expected exactly the three credit links.');
 
         foreach ($anchors[0] as $anchor) {
             self::assertStringContainsString('target="_blank"', $anchor);
@@ -525,5 +525,25 @@ final class PosterCreditLinkTest extends TestCase
             '/<a class="matching__credit" x-show="row\.attributionRequired"\s+:href="row\.page" target="_blank" rel="noopener">/',
             $this->review(),
         );
+    }
+
+    /**
+     * Full screen, a poster covers the review that credits it, so the view has to
+     * carry the name and the link itself. Only for the new poster: the current one
+     * is the user's own, and crediting it to this creator would be false.
+     */
+    public function testAPosterOpenedFromTheReviewCarriesItsCredit(): void
+    {
+        $review = $this->review();
+
+        self::assertStringContainsString('@click="lookAt(row, false)"', $review);
+        self::assertStringContainsString('@click="lookAt(row, true)"', $review);
+        self::assertStringContainsString("x-show=\"looking.creator\" x-text=\"'Poster by ' + looking.creator\"", $review);
+        self::assertMatchesRegularExpression(
+            '/<a class="viewer__credit" x-show="looking\.page"\s+:href="looking\.page" target="_blank" rel="noopener"/',
+            $review,
+        );
+        self::assertStringContainsString("creator: isNew ? this.matching.creator : '',", $this->script());
+        self::assertStringContainsString("page: isNew ? (row.page || '') : '',", $this->script());
     }
 }

@@ -629,7 +629,7 @@ names its creator at the top.
 Open **Change poster → Find Posters** on any item in it and tap a poster you like.
 If that poster belongs to a set, the preview has a **View matching set** button.
 It lists every item in your library the set has a poster for, with the current
-poster beside the new one. Untick any you want to keep as they are, then press
+poster beside the new one. Tap any poster to see it full screen. Untick any you want to keep as they are, then press
 **Change posters** (the button says how many). They're changed one at a time, so
 keep the page open. **Stop** finishes the one in progress and leaves the rest
 alone, and **Retry failed** tries again with any that didn't work.

@@ -294,6 +294,7 @@ press **View matching set**.
 | A differently named collection holding one of the films | Listed but not ticked |
 | The same film in two libraries | Both listed, each naming its library |
 | The creator | "Posters by" and the name, still visible with the list scrolled to its end. A missing name is worth blocking a release for |
+| Tap a current or new poster in the list | It opens full screen, and closing it returns to the list with the same ticks. A new one names its creator |
 | Untick one, then apply | The button's number drops by one, and that item is unchanged in Marquee and in Plex |
 | After it finishes | Every other poster shows in Plex and is locked: refresh the item's metadata in Plex and it stays |
 | **Stop** partway | The current poster finishes and the rest are left alone |

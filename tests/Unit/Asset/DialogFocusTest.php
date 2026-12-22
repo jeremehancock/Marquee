@@ -175,7 +175,7 @@ final class DialogFocusTest extends TestCase
      */
     public function testThereAreDialogsToExamine(): void
     {
-        self::assertGreaterThanOrEqual(12, count($this->dialogTags()));
+        self::assertGreaterThanOrEqual(13, count($this->dialogTags()));
     }
 
     /**
@@ -523,12 +523,18 @@ final class DialogFocusTest extends TestCase
 
         $change = strpos($markup, '@keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false"');
         $preview = strpos($markup, '@keydown.escape.window="if (!matching.open) closePreview()"');
-        $review = strpos($markup, '@keydown.escape.window="if (matching.open) closeMatching()"');
+        $review = strpos($markup, '@keydown.escape.window="if (matching.open && !looking.open) closeMatching()"');
 
         self::assertIsInt($change, 'The change dialog must ignore Escape while the review is open.');
         self::assertIsInt($preview, 'The preview must ignore Escape while the review is open.');
-        self::assertIsInt($review);
-        self::assertTrue($change < $preview && $preview < $review, 'The review must come after what it covers.');
+        $look = strpos($markup, '@keydown.escape.window="closeLook()"');
+
+        self::assertIsInt($review, 'The review must ignore Escape while one of its posters is full screen.');
+        self::assertIsInt($look);
+        self::assertTrue(
+            $change < $preview && $preview < $review && $review < $look,
+            'Each overlay must come after what it covers.',
+        );
     }
 
     /**

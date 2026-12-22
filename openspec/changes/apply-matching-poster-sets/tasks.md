@@ -36,6 +36,7 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 - [x] 6.6 Discard the neighbouring categories held for the phone swipe after a single poster is changed, as a matching set does. Verify in a browser that both neighbours are fetched again after the change, and pin it in `TabSwipeTest`.
 - [x] 6.7 Tell a set of one poster apart from a set whose other posters are for items not in the library, and show both as plain text. Verify in `MatchingSetTest`.
 - [x] 6.8 Leave a film's own set out of the search results unless the library has another copy of the film. Verify in `ChangePosterTest` with no identifier, one copy, a copy with no poster file, and two copies.
+- [x] 6.9 Open any poster in the review full screen, above the review, with the creator and source link on new ones. Verify in a browser that ticks are kept, Escape closes only the poster, focus returns to the thumbnail, and it works while posters are being changed; pin it in `DialogFocusTest`, `TrayDismissalTest` and `PosterCreditLinkTest`.
 
 ## 7. Docs
 
@@ -46,5 +47,5 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 ## 8. Check the whole thing
 
 - [x] 8.1 Run `composer test`, `composer stan` and `composer cs`. All must pass.
-- [ ] 8.2 Against a real Plex server, apply a set to a show with seasons and to a film collection. Confirm that Plex shows each poster, that each is locked, and that unticked items are unchanged. Choose test titles with the owner first, because this changes real posters.
-- [ ] 8.3 Owner tries it on `:dev`, on a phone and on a desktop. On the phone, also change one poster in Movies, swipe to All, and check that it shows the new poster.
+- [x] 8.2 Against a real Plex server, apply a set to a show with seasons and to a film collection. Confirm that Plex shows each poster, that each is locked, and that unticked items are unchanged. Choose test titles with the owner first, because this changes real posters.
+- [x] 8.3 Owner tries it on `:dev`, on a phone and on a desktop. On the phone, also change one poster in Movies, swipe to All, and check that it shows the new poster.

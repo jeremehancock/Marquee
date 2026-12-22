@@ -280,6 +280,11 @@
         };
     }
 
+    // The full-screen look at one poster of a matching set, closed.
+    function emptyLook() {
+        return { open: false, loaded: false, src: '', caption: '', creator: '', page: '' };
+    }
+
     // A touch device has no hover, so there is no room for a card overlay; taps
     // open the action tray instead.
     function isTouch() {
@@ -1240,6 +1245,7 @@
                 // openMatching.
                 matching: emptyMatching(),
                 _matchingAsked: 0,
+                looking: emptyLook(),
                 sortOpen: false,
                 importOpen: false,
                 importLoading: false,
@@ -1998,6 +2004,20 @@
                     this._matchingAsked++;
                     this.matching = emptyMatching();
                 },
+                // Look at one poster of the set full screen. Allowed while posters are
+                // being changed: it touches nothing, and the work carries on.
+                lookAt: function (row, isNew) {
+                    var replaced = row.status === 'changed' || row.status === 'not_sent';
+                    this.looking = {
+                        open: true,
+                        loaded: false,
+                        src: isNew ? row.url : row.current,
+                        caption: row.title + ', ' + (isNew ? 'new' : (replaced ? 'previous' : 'current')) + ' poster',
+                        creator: isNew ? this.matching.creator : '',
+                        page: isNew ? (row.page || '') : '',
+                    };
+                },
+                closeLook: function () { this.looking = emptyLook(); },
                 matchingSelected: function () {
                     return this.matching.rows.filter(function (row) { return row.selected; }).length;
                 },

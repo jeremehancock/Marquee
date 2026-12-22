@@ -126,6 +126,8 @@ Points that are easy to miss:
 - Every control switched off during the work uses `aria-disabled` **and** a guard in its action, including the checkboxes, which would otherwise still toggle.
 - Results are announced to screen readers through a live region, one summary message at a time.
 
+Each poster in the review is a button that opens it full screen, added after the owner tried it: the thumbnails are too small to judge a poster by. It is its own overlay one step higher (70), because the preview is still open underneath and holds the poster the user came from. It only shows a poster, so there is still no third place to apply one from. The row is no longer one big label, so pressing a poster cannot untick it.
+
 "View matching set" and "Matching set" are sentence case. They describe an action and a view, like "Related posters", and are not among the named surfaces in `CLAUDE.md`.
 
 ### Decision 8: The creator is named at the top, always visible

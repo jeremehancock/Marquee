@@ -20,7 +20,7 @@
 
     /* Elevation. Five tiers, keyed to the z-index ladder documented in the Modal
        section (pinned controls 30, the topbar 35, tab bar 40, trays 50, dialogs 55,
-       viewer 60, the matching set review 65, toast 80, tooltip 100, and the progress overlay at 100 — except
+       viewer 60, the matching set review 65, a poster opened from it 70, toast 80, tooltip 100, and the progress overlay at 100 — except
        inside a tray, where it is deliberately demoted to 5 so it covers the tray
        rather than the screen). A surface's tier MUST agree with where it sits on
        that ladder, or depth and stacking tell the reader different stories.
@@ -2536,7 +2536,9 @@ h1 {
    tab bar (40), which sits under the trays (.sheet, 50), a dialog sits above
    whatever tray raised it (.modal, 55), and the fullscreen viewer covers both
    (.viewer, 60). One dialog goes higher still: the matching set review is opened
-   from the full-screen preview, so it has to cover it (.modal--over-preview, 65).
+   from the full-screen preview, so it has to cover it (.modal--over-preview, 65),
+   and a poster opened full screen from that review covers it in turn
+   (.viewer--over-review, 70).
    A dialog must outrank a tray because a confirmation can be
    raised from inside one — deleting an orphan from the orphans tray is the case —
    and a confirmation rendered behind the tray that asked the question cannot be
@@ -2893,6 +2895,15 @@ h1 {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+/* Padded out, and pulled back by as much, so a thumb has more than the box itself
+   to hit now that the poster beside it does something else. */
+.matching__tick {
+    flex: 0 0 auto;
+    display: flex;
+    padding: 14px 10px;
+    margin: -14px -5px -14px -10px;
     cursor: pointer;
 }
 
@@ -2914,9 +2925,17 @@ h1 {
     flex: 0 0 auto;
     width: 64px;
     aspect-ratio: 2 / 3;
+    padding: 0;
     background: var(--surface);
+    border: 0;
     border-radius: var(--radius-xs);
     overflow: hidden;
+    cursor: zoom-in;
+}
+
+.matching__poster:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .matching__poster img {
@@ -2940,6 +2959,7 @@ h1 {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    cursor: pointer;
     font-size: 0.9rem;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -3074,6 +3094,12 @@ h1 {
     flex-direction: column;
     gap: 16px;
     cursor: default;
+}
+
+/* Darker than the others: the review's own buttons sit right behind this one's. */
+.viewer--over-review {
+    z-index: 70;
+    background: rgba(0, 0, 0, 0.97);
 }
 
 .viewer__bar {

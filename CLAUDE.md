@@ -144,7 +144,9 @@ GitHub Release that powers the in-app update notice. Don't edit it outside
   `PosterCreditLinkTest` pins the condition's shape and clause order and asserts
   no provider name appears in the markup — but it cannot catch a *new* surface
   that shows a marked candidate without its credit. Same hazard shape as the
-  bullet above, same reason it is here. The matching set review is the third such surface; adding a fourth means
+  bullet above, same reason it is here. The matching set
+  review is the third such surface, and a poster opened full screen from it is the
+  fourth; adding a fifth means
   rendering the credit there too, not deciding it does not apply.
 - **A candidate that names a `creator` shows that name wherever it can be applied,
   and the name being present is the whole condition.** There are two such places:
