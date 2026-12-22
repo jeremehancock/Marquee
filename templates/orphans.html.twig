@@ -65,8 +65,8 @@
                 <div class="modal__body">
                     <p class="stats">This permanently removes <span x-text="count"></span> orphaned poster<span x-show="count !== 1">s</span>. This cannot be undone.</p>
                     <div class="modal__actions">
-                        <button type="button" class="btn" @click="confirmOpen = false">Cancel</button>
                         <button type="button" class="btn btn--danger" @click="deleteAllNow()">Delete all</button>
+                        <button type="button" class="btn" @click="confirmOpen = false">Cancel</button>
                     </div>
                 </div>
             </div>

@@ -2619,6 +2619,8 @@ h1 {
     width: min(380px, 92vw);
 }
 
+/* The action first, then the way out: Cancel or Close is on the right in a row and
+   at the bottom of a stack, in every dialog and full-screen view. */
 .modal__actions {
     display: flex;
     justify-content: flex-end;
@@ -3934,7 +3936,7 @@ h1 {
     }
 
     .modal__actions {
-        flex-direction: column-reverse;
+        flex-direction: column;
         gap: 8px;
         margin-top: 22px;
     }
