@@ -48,14 +48,16 @@ context: |
       resolves a title to a single work and returns that work's poster
       candidates from TMDB / fanart.tv / TheTVDB / TVmaze / Mediux, ranked
       best-first. Marquee calls it; it is not part of this repo. Marquee is on the v3
-      endpoint; the version lives in MarqueeApiPosterSource::PATH and nowhere
+      endpoint; the version lives in MarqueeApiPosterSource::API and nowhere
       else, so it is never stored and never migrated. TVmaze is television only
       and reports no data for movies and collections, which is not a failure.
       Posters carry a `page` (where they came from — nearly all have one) and,
       separately, `attribution_required` (whether the licence compels that link
       to be shown — TVmaze only today). The two are not interchangeable. A third
-      field, `creator`, is a name the full-screen preview has to show (Mediux
-      only today), with or without a `page`.
+      field, `creator`, is a name that has to be shown wherever the poster can be
+      applied (Mediux only today), with or without a `page`. A poster made as part
+      of a matching set also carries a `set` (id and type), and the API's second
+      address, `/sets`, returns everything in that set.
 
   Capability map. Every capability has a spec in openspec/specs/; a change
   MUST target one of these rather than inventing a capability named after the
@@ -79,7 +81,8 @@ context: |
                            TMDB/fanart.tv/TheTVDB/TVmaze/Mediux, plus a
                            candidate's source page, the separate marking that
                            says its licence requires that link be shown, and
-                           the creator's name some services require)
+                           the creator's name some services require; and
+                           reviewing and applying a whole matching set)
     - auto-import         (scheduled cron import, per-type toggles, exclusions)
     - orphan-detection    (detect + delete orphaned posters)
     - poster-wall         (full-screen rotating wall, random batches)

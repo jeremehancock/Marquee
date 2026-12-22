@@ -40,7 +40,9 @@ use PHPUnit\Framework\TestCase;
  * full-screen preview on the presence of the name alone.
  *
  * What this cannot catch is a *new* surface that displays a marked candidate
- * without its credit, or a new way to apply a poster that skips the preview. There are two surfaces today.
+ * without its credit, or a new way to apply a poster that names nobody. A poster
+ * is shown in three places today (the grid, the preview and the matching set
+ * review) and can be applied from two (the preview and the review).
  */
 final class PosterCreditLinkTest extends TestCase
 {
@@ -336,9 +338,9 @@ final class PosterCreditLinkTest extends TestCase
         $markup = $this->markup();
 
         self::assertMatchesRegularExpression(
-            '/openPreview\(poster\.url, \x27find\x27,[^)]*poster\.page, section\.label, poster\.creator\)/',
+            '/openPreview\(poster\.url, \x27find\x27,[^)]*poster\.page, section\.label, poster\.creator, poster\.set\)/',
             $markup,
-            'The Find Posters grid must hand the candidate page, its section label and its creator to the preview.',
+            'The Find Posters grid must hand the candidate page, its section label, its creator and its set to the preview.',
         );
     }
 
@@ -446,6 +448,82 @@ final class PosterCreditLinkTest extends TestCase
         self::assertStringContainsString(
             '@error="if (full || poster.thumb === poster.url) { loaded = true } else { full = true }"',
             $markup,
+        );
+    }
+
+    /**
+     * The review of a matching set, from its panel to the end of its buttons.
+     */
+    private function review(): string
+    {
+        $markup = $this->markup();
+        $start = strpos($markup, 'aria-label="Matching set"');
+        self::assertIsInt($start, 'Expected the matching set review in the gallery markup.');
+        $end = strpos($markup, 'aria-label="Sort order" tabindex', $start);
+        self::assertIsInt($end, 'Expected the sort tray to follow the review.');
+
+        return substr($markup, $start, $end - $start);
+    }
+
+    /**
+     * The set is offered because the poster belongs to one. Keying it on the
+     * service would need reopening the day a second one has sets.
+     */
+    public function testTheMatchingSetIsOfferedOnThePresenceOfASetAlone(): void
+    {
+        self::assertStringContainsString(
+            '<button type="button" class="btn" x-show="preview.set" @click="openMatching()">View matching set</button>',
+            $this->markup(),
+        );
+        self::assertStringContainsString('set: set || null,', $this->script());
+        self::assertMatchesRegularExpression(
+            '/closePreview: function \(\) \{.*?set: null \}/s',
+            $this->script(),
+            'One preview serves every candidate, so a set left behind would be offered on a poster outside it.',
+        );
+    }
+
+    /**
+     * The review is the second place a poster can be applied from, so it owes the
+     * creator's name on the same terms as the preview: visible text, and nothing
+     * but the name deciding whether it shows.
+     */
+    public function testTheCreatorIsNamedInTheReview(): void
+    {
+        $creator = $this->element('span', 'matching__creator');
+
+        self::assertStringContainsString('x-show="matching.creator"', $creator);
+        self::assertStringContainsString('x-text="\'Posters by \' + matching.creator"', $creator);
+        self::assertStringNotContainsString('tooltip', $creator);
+        self::assertStringContainsString(
+            '<div class="matching__source" x-show="matching.creator || matching.page"',
+            $this->markup(),
+        );
+    }
+
+    /**
+     * Inside the scrolling body it would be gone by the time a user reached the
+     * end of a long set.
+     */
+    public function testTheReviewsCreatorDoesNotScrollAway(): void
+    {
+        $review = $this->review();
+        $name = strpos($review, 'class="matching__source"');
+        $body = strpos($review, 'class="modal__body"');
+
+        self::assertIsInt($name);
+        self::assertIsInt($body);
+        self::assertLessThan($body, $name, 'The creator belongs above the part that scrolls.');
+    }
+
+    /**
+     * A marked poster owes its link wherever it is shown, and the review shows it.
+     */
+    public function testAMarkedPosterIsCreditedInTheReview(): void
+    {
+        self::assertMatchesRegularExpression(
+            '/<a class="matching__credit" x-show="row\.attributionRequired"\s+:href="row\.page" target="_blank" rel="noopener">/',
+            $this->review(),
         );
     }
 }

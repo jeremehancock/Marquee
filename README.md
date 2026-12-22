@@ -33,6 +33,9 @@ same idea, cleaner code, built spec-first with [OpenSpec](https://github.com/Fis
     item — or from **Find Posters**, an online poster search served by
     [tvtime.dev](https://tvtime.dev) and grouped by the service each result
     came from.
+  - **View matching set**: when a Find Posters result was made as part of a set,
+    see the whole set against your library and apply it in one go: a show with
+    its seasons, or a film collection with its films.
   - **Send to Plex** — re-apply the poster Marquee has stored, and lock it.
   - **Fetch from Plex** — pull the item's current poster from Plex.
   - **Related posters** — open the set a poster belongs to: a show with all of
@@ -619,7 +622,32 @@ have to be there.
 
 **Why do some posters name a person in the preview?**
 That's who made the poster. Mediux asks for its artists to be named, so opening a
-Mediux poster full screen shows its creator before you choose it.
+Mediux poster full screen shows its creator before you choose it. A matching set
+names its creator at the top.
+
+**How do I give a whole show or film collection matching posters?**
+Open **Change poster → Find Posters** on any item in it and tap a poster you like.
+If that poster belongs to a set, the preview has a **View matching set** button.
+It lists every item in your library the set has a poster for, with the current
+poster beside the new one. Untick any you want to keep as they are, then press
+**Change posters** (the button says how many). They're changed one at a time, so
+keep the page open. **Stop** finishes the one in progress and leaves the rest
+alone, and **Retry failed** tries again with any that didn't work.
+
+A Plex collection with a different name from the set's starts unticked, in case
+it's your own mix of films.
+
+There's no single undo for a whole set. To go back, use **Plex Posters** on each
+item, which usually still has the poster you had before.
+
+**Why is something missing from a matching set?**
+- It's under **Not in this set**: the creator didn't make a poster for it.
+- It isn't listed at all: Marquee only matches items by the identifier Plex has
+  for them, never by title, so that a poster can't land on the wrong film. Check
+  the item is matched in Plex, then run an import to pick the identifier up.
+- It's in a library you've excluded.
+
+Not every poster belongs to a set. When one doesn't, there's no button.
 
 **A poster I picked was "too large"**
 Some artwork, on Mediux especially, is uploaded at very high quality. If a poster

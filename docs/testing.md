@@ -271,12 +271,35 @@ collection should each have a **Mediux** section, last.
 
 | Mediux check | Expected |
 | --- | --- |
-| Results grid | No creators' names. They are shown in the preview, which every poster passes through before it can be used |
+| Results grid | No creators' names. They are shown in the preview and in a matching set, the two places a poster can be used from |
 | A long name in the preview | Wraps onto a second line. Never cut off with "…" |
 | Full-screen preview | **Every** Mediux poster shows "Poster by" and its creator's name, beside "View on Mediux", still there at the confirm step. A missing name is worth blocking a release for, because Mediux requires it |
 | A Mediux poster with no corner badge | Fine. A few belong to no set, so there is nothing to link to. The preview must still name the creator |
 | A TMDB poster previewed after a Mediux one | No creator's name |
 | Mediux posters on an old browser | Still appear, more slowly. Their thumbnails are AVIF, so Marquee falls back to the full image |
+
+### Matching sets
+
+**This changes real posters**, several at once, in Marquee and in Plex. Pick a show
+and a film collection you don't mind changing, and note what they look like first.
+
+Open **Change poster → Find Posters** on an item, preview a **Mediux** poster, and
+press **View matching set**.
+
+| Check | Expected |
+| --- | --- |
+| A **show** set, opened from one of its seasons | The show and every season the set covers, Specials included, each with its current and new poster |
+| A season the set lacks | Listed under "Not in this set", with no checkbox |
+| A **collection** set, opened from one of its films | The films, and the Plex collection. The collection is ticked if its name matches the set's |
+| A differently named collection holding one of the films | Listed but not ticked |
+| The same film in two libraries | Both listed, each naming its library |
+| The creator | "Posters by" and the name, still visible with the list scrolled to its end. A missing name is worth blocking a release for |
+| Untick one, then apply | The button's number drops by one, and that item is unchanged in Marquee and in Plex |
+| After it finishes | Every other poster shows in Plex and is locked: refresh the item's metadata in Plex and it stays |
+| **Stop** partway | The current poster finishes and the rest are left alone |
+| A poster over **Maximum upload size** | That one fails with the reason, and the others are still changed |
+| Closing while it runs | Refused, by Escape, the backdrop and dragging the tray down alike |
+| A TMDB poster | No **View matching set** button |
 
 **Every candidate links back to where it came from**, in two places: a corner
 badge on the poster in the results grid, and a line under the full-screen

@@ -15,12 +15,19 @@ use App\Plex\Poster\PlexPosterOutcome;
 use App\Plex\Poster\PlexPosterService;
 use App\Plex\SignedImagePath;
 use App\Poster\Edit\ChangePosterService;
+use App\Poster\Poster;
 use App\Poster\PosterCategory;
+use App\Poster\PosterStorage;
+use App\Poster\Source\MatchingSet;
+use App\Poster\Source\MatchingSetReview;
+use App\Poster\Source\MatchingSetRow;
 use App\Poster\Source\PosterCandidate;
 use App\Poster\Source\PosterQuery;
 use App\Poster\Source\PosterSearchOutcome;
 use App\Poster\Source\PosterSearchResult;
 use App\Poster\Source\PosterSection;
+use App\Poster\Source\PosterSetOutcome;
+use App\Poster\Source\PosterSetReference;
 use App\Poster\Source\PosterSource;
 use App\Poster\Upload\UploadException;
 use App\Support\Flash;
@@ -33,7 +40,8 @@ use Throwable;
 
 /**
  * Per-poster editing: change from a file, a URL, a Plex re-pull, or a found
- * poster; and search the poster source for candidates.
+ * poster; search the poster source for candidates; and show which library items
+ * a candidate's matching set covers.
  */
 final class ChangePosterController
 {
@@ -46,6 +54,8 @@ final class ChangePosterController
         private readonly PlexFailureMessage $plexMessage,
         private readonly PlexPosterService $plexPosters,
         private readonly SignedImagePath $signedPaths,
+        private readonly MatchingSet $matchingSet,
+        private readonly PosterStorage $storage,
     ) {
     }
 
@@ -74,6 +84,13 @@ final class ChangePosterController
     }
 
     /**
+     * Answers with a redirect and an on-screen message, or with JSON when that is
+     * what was asked for.
+     *
+     * The JSON answer is for a matching set, which calls this once per poster. The
+     * redirect would draw the whole gallery each time just to carry one sentence,
+     * and would leave the last message waiting to appear on an unrelated page.
+     *
      * @param array<string, string> $args
      */
     public function url(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
@@ -84,13 +101,28 @@ final class ChangePosterController
         $url = isset($body['url']) && is_string($body['url']) ? $body['url'] : '';
 
         try {
-            $pushed = $this->change->changeFromUrl($category, $filename, $url);
-            $this->flashChanged($pushed);
+            $level = 'success';
+            $message = $this->changedMessage($this->change->changeFromUrl($category, $filename, $url));
         } catch (UploadException $e) {
-            $this->flash->add('error', $this->plexMessage->for($e));
+            $level = 'error';
+            $message = $this->plexMessage->for($e);
         } catch (ExportException | PlexException $e) {
-            $this->flashChangedButNotPushed($e);
+            $level = 'warning';
+            $message = $this->notPushedMessage($e);
         }
+
+        if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
+            return $this->json($response, [
+                'status' => match ($level) {
+                    'success' => 'changed',
+                    'warning' => 'not_sent',
+                    'error' => 'failed',
+                },
+                'message' => $message,
+            ]);
+        }
+
+        $this->flash->add($level, $message);
 
         return $this->back($response, $category);
     }
@@ -296,12 +328,14 @@ final class ChangePosterController
         // renders whatever it is handed, in the order handed, and never learns a
         // provider name. Adding a provider is a change on this side only.
         //
-        // Three fields, three different jobs. `page` is the supplying service's own
+        // Four fields, four different jobs. `page` is the supplying service's own
         // page for the work and nearly every candidate has one, so the browser
         // offers it as provenance. `attributionRequired` marks the few whose
         // licence compels that link to be rendered, and is the only thing the
         // required credit is keyed on. `creator` is a person who has to be named
-        // with their poster, and the preview shows it whenever it is there.
+        // with their poster, and the preview shows it whenever it is there. `set`
+        // names the matching set the poster belongs to, and its presence is the
+        // only thing the offer to view that set is keyed on.
         //
         // `source` stays off the payload, even though it would be the obvious
         // way to spot a TVmaze poster. Keying the credit on a provider name
@@ -319,6 +353,9 @@ final class ChangePosterController
                         'page' => $c->page,
                         'attributionRequired' => $c->attributionRequired,
                         'creator' => $c->creator,
+                        'set' => $c->set === null
+                            ? null
+                            : ['id' => $c->set->id, 'type' => $c->set->type->value],
                     ],
                     $s->candidates,
                 ),
@@ -331,6 +368,139 @@ final class ChangePosterController
             'error' => $this->messageFor($result->outcome),
             'partial' => $result->outcome === PosterSearchOutcome::Partial,
         ]);
+    }
+
+    /**
+     * What a candidate's matching set would change in this library. Changes
+     * nothing: the page shows this, and applies each poster through url().
+     *
+     * @param array<string, string> $args
+     */
+    public function matchingSet(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
+    {
+        $category = $this->requireCategory($request, $args);
+        $params = $request->getQueryParams();
+        $filename = isset($params['filename']) && is_string($params['filename']) ? $params['filename'] : '';
+        $previewUrl = isset($params['url']) && is_string($params['url']) ? $params['url'] : '';
+
+        $start = $this->items->findByFilename($category->value, $filename);
+        if ($start === null) {
+            return $this->noMatchingSet($response, 'This poster is not linked to a Plex item.');
+        }
+
+        $reference = PosterSetReference::parse($params['id'] ?? null, $params['type'] ?? null);
+        if ($reference === null) {
+            return $this->noMatchingSet($response, $this->setMessageFor(PosterSetOutcome::NotFound));
+        }
+
+        $result = $this->source->set($reference);
+        if ($result->set === null) {
+            return $this->noMatchingSet($response, $this->setMessageFor($result->outcome));
+        }
+
+        $review = $this->matchingSet->review($result->set, $start, $previewUrl);
+        $named = $review->spansLibraries();
+
+        return $this->json($response, [
+            'creator' => $result->set->creator,
+            'page' => $result->set->page,
+            'rows' => array_map(
+                fn (MatchingSetRow $row): array => $this->matchingRow($row, $named),
+                $review->rows,
+            ),
+            'notCovered' => array_map(
+                fn (PlexItemRecord $item): string => $this->titleOf($item)
+                    . ($named ? ' (' . $item->libraryTitle . ')' : ''),
+                $review->notCovered,
+            ),
+            'notice' => $this->matchingNotice($review, $result->outcome),
+            'error' => null,
+        ]);
+    }
+
+    private function noMatchingSet(ResponseInterface $response, string $error): ResponseInterface
+    {
+        return $this->json($response, [
+            'creator' => null,
+            'page' => null,
+            'rows' => [],
+            'notCovered' => [],
+            'notice' => null,
+            'error' => $error,
+        ]);
+    }
+
+    /**
+     * One item, its current poster and the one that would replace it.
+     *
+     * `page` and `attributionRequired` mean what they do in findPosters(): a
+     * poster whose licence compels a link needs it here too, because this is a
+     * place the poster is shown.
+     *
+     * @return array<string, string|bool|null>
+     */
+    private function matchingRow(MatchingSetRow $row, bool $nameLibrary): array
+    {
+        return [
+            'category' => $row->item->category,
+            'filename' => $row->item->filename,
+            'title' => $this->titleOf($row->item),
+            // A collection is often named exactly like its first film.
+            'type' => PosterCategory::fromSlug($row->item->category)?->badgeLabel(),
+            'library' => $nameLibrary ? $row->item->libraryTitle : null,
+            'current' => $this->posterOf($row->item)?->url(),
+            'url' => $row->poster->url,
+            'thumb' => $row->poster->displayUrl(),
+            'page' => $row->poster->page,
+            'attributionRequired' => $row->poster->attributionRequired,
+            'selected' => $row->selected,
+        ];
+    }
+
+    /**
+     * The same title the item's card shows.
+     */
+    private function titleOf(PlexItemRecord $item): string
+    {
+        return $this->posterOf($item)?->captionTitle($item->title, $item->year) ?? $item->title;
+    }
+
+    private function posterOf(PlexItemRecord $item): ?Poster
+    {
+        $category = PosterCategory::fromSlug($item->category);
+        $path = $category === null ? null : $this->storage->path($category, $item->filename);
+        if ($category === null || $path === null) {
+            return null;
+        }
+
+        return new Poster($category, $item->filename, (int) @filesize($path), (int) @filemtime($path));
+    }
+
+    /**
+     * Anything the user should know about a set that did load.
+     */
+    private function matchingNotice(MatchingSetReview $review, PosterSetOutcome $outcome): ?string
+    {
+        $notices = [];
+        if ($outcome === PosterSetOutcome::Partial) {
+            $notices[] = 'Some of this set could not be read, so posters may be missing.';
+        }
+        if ($review->rows === []) {
+            $notices[] = 'Nothing in this set is in your library.';
+        } elseif ($review->coversOnlyTheStart()) {
+            $notices[] = 'Nothing else in this set is in your library.';
+        }
+
+        return $notices === [] ? null : implode(' ', $notices);
+    }
+
+    private function setMessageFor(PosterSetOutcome $outcome): string
+    {
+        return match ($outcome) {
+            PosterSetOutcome::RateLimited => 'Too many requests just now. Wait a minute and try again.',
+            PosterSetOutcome::Unavailable => 'Matching sets are temporarily unavailable. Trying again shortly may work.',
+            default => 'This set is no longer available.',
+        };
     }
 
     /**
@@ -382,21 +552,7 @@ final class ChangePosterController
             return;
         }
 
-        $this->items->upsert(new PlexItemRecord(
-            ratingKey: $record->ratingKey,
-            mediaType: $record->mediaType,
-            category: $record->category,
-            libraryTitle: $record->libraryTitle,
-            title: $record->title,
-            filename: $record->filename,
-            updatedAt: time(),
-            sectionKey: $record->sectionKey,
-            thumb: $record->thumb,
-            addedAt: $record->addedAt,
-            year: $record->year,
-            seasonNumber: $record->seasonNumber,
-            tmdbId: $corrected,
-        ));
+        $this->items->updateTmdbId($record->ratingKey, $corrected);
 
         $this->logger->info('corrected a stale TMDB id from a poster search', [
             'title' => $record->title,
@@ -438,7 +594,12 @@ final class ChangePosterController
 
     private function flashChanged(bool $pushed): void
     {
-        $this->flash->add('success', $pushed ? 'Poster updated and sent to Plex.' : 'Poster updated.');
+        $this->flash->add('success', $this->changedMessage($pushed));
+    }
+
+    private function changedMessage(bool $pushed): string
+    {
+        return $pushed ? 'Poster updated and sent to Plex.' : 'Poster updated.';
     }
 
     /**
@@ -455,7 +616,12 @@ final class ChangePosterController
      */
     private function flashChangedButNotPushed(Throwable $e): void
     {
-        $this->flash->add('warning', 'Poster updated, but it could not be sent to Plex. ' . $this->plexMessage->for($e));
+        $this->flash->add('warning', $this->notPushedMessage($e));
+    }
+
+    private function notPushedMessage(Throwable $e): string
+    {
+        return 'Poster updated, but it could not be sent to Plex. ' . $this->plexMessage->for($e);
     }
 
     /**

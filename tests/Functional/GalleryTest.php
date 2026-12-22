@@ -1438,7 +1438,7 @@ final class GalleryTest extends AppTestCase
         // Escape meant for the preview would close the dialog underneath it and
         // discard the file just picked.
         self::assertStringContainsString(
-            '@keydown.escape.window="if (!confirm.open && !preview.open) change.open = false"',
+            '@keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false"',
             $body,
         );
 

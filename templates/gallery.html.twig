@@ -173,7 +173,7 @@
        or URL the user had just picked along with it. Ordering cannot fix that;
        only the guard can. #}
     <div class="modal" x-show="change.open" x-cloak {{ tx.dialog() }}
-         @keydown.escape.window="if (!confirm.open && !preview.open) change.open = false" style="display:none">
+         @keydown.escape.window="if (!confirm.open && !preview.open && !matching.open) change.open = false" style="display:none">
         <div class="modal__backdrop" @click="change.open = false"></div>
         {# The width is a property of the tab, not of the poster. On Plex Posters for
            a poster with no Plex item that means a wide dialog around one sentence,
@@ -323,7 +323,7 @@
                                                      :class="loaded ? 'is-loaded' : ''"
                                                      @load="loaded = true"
                                                      @error="if (full || poster.thumb === poster.url) { loaded = true } else { full = true }"
-                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label, poster.creator)" data-tooltip="Click to preview">
+                                                     @click="openPreview(poster.url, 'find', null, '', poster.page, section.label, poster.creator, poster.set)" data-tooltip="Click to preview">
                                                 {# The required credit, shown on a candidate whose supplying service's
                                                    licence compels the link, and on any other candidate the source
                                                    gave a page for. Both open where the poster came from, and they
@@ -396,7 +396,7 @@
     <div class="viewer viewer--preview" x-show="preview.open" x-cloak
          role="dialog" aria-modal="true" aria-label="Preview poster" tabindex="-1"
          @click.self="closePreview()"
-         @keydown.escape.window="closePreview()" style="display:none">
+         @keydown.escape.window="if (!matching.open) closePreview()" style="display:none">
         {# The stage now covers the space beside the image, so it has to close the
            preview on its own account: without this, the only backdrop left that
            reaches the viewer's own handler is the strip around the action bar. #}
@@ -444,6 +444,10 @@
             </div>
             <div class="viewer__actions" x-show="!preview.confirming">
                 <button type="button" class="btn btn--accent" @click="preview.confirming = true">Use this poster</button>
+                {# Offered whenever the poster belongs to a set, and for no other
+                   reason: which service sent it is not known here and is not the
+                   question. #}
+                <button type="button" class="btn" x-show="preview.set" @click="openMatching()">View matching set</button>
                 <button type="button" class="btn" @click="closePreview()">Close</button>
             </div>
             {# The question stays short deliberately. Naming the poster here pushed
@@ -482,6 +486,117 @@
                 <div class="spinner"></div>
                 <p><strong>Changing poster&hellip;</strong></p>
                 <p class="stats">Fetching the poster and sending it to Plex. Please keep this page open.</p>
+            </div>
+        </div>
+    </div>
+
+    {# The matching set: every item in the library the set has a poster for, each
+       current poster beside its replacement. Looking at this is the confirmation,
+       which is why the button that applies them says how many it will change.
+
+       **Placed after the preview, and it has to stay there.** Both listen for
+       Escape on the window, and listeners run in the order they appear here. The
+       preview's runs first, sees this is open, and ignores the key; the other way
+       round this would close first and the preview would close along with it.
+
+       closeMatching() refuses while posters are being changed, so every way out
+       (Escape, the backdrop, the close button, dragging the tray down) goes
+       through it rather than setting `matching.open` directly. #}
+    <div class="modal modal--over-preview" x-show="matching.open" x-cloak {{ tx.dialog() }}
+         @keydown.escape.window="if (matching.open) closeMatching()" style="display:none">
+        <div class="modal__backdrop" @click="closeMatching()"></div>
+        <div class="modal__panel modal__panel--wide matching" role="dialog" aria-modal="true" aria-label="Matching set" tabindex="-1">
+            <div class="sheet__grip"><span class="sheet__handle"></span></div>
+            <div class="modal__head">
+                <h2>Matching set</h2>
+                <button type="button" class="modal__close" @click="closeMatching()"
+                        :aria-disabled="matching.running ? 'true' : 'false'" aria-label="Close">&times;</button>
+            </div>
+            {# Who made these posters. This is the second place a poster can be applied
+               from, so it owes the name exactly as the preview does: visible text, in
+               full, on the presence of the name alone. Outside the scrolling body so
+               it cannot be scrolled away from the button that applies them. #}
+            <div class="matching__source" x-show="matching.creator || matching.page" x-cloak>
+                <span class="matching__creator" x-show="matching.creator"
+                      x-text="'Posters by ' + matching.creator"></span>
+                <a class="matching__credit" x-show="matching.page"
+                   :href="matching.page" target="_blank" rel="noopener"
+                   x-text="preview.service ? 'View on ' + preview.service : 'View source page'"></a>
+            </div>
+            <div class="modal__body">
+                <div class="matching__loading" x-show="matching.loading">
+                    <div class="spinner"></div>
+                    <p class="stats">Loading the matching set…</p>
+                </div>
+                <p class="alert" x-show="matching.error" x-text="matching.error"></p>
+                <p class="alert" x-show="matching.notice" x-text="matching.notice"></p>
+                <p class="stats" x-show="matching.rows.length && !matching.running && !matching.done">
+                    Untick any poster you want to keep as it is.
+                </p>
+                <ul class="matching__rows" x-show="matching.rows.length">
+                    <template x-for="row in matching.rows" :key="row.category + '/' + row.filename">
+                        <li class="matching__row" x-data="{ full: false }">
+                            <label class="matching__item">
+                                {# preventDefault is what makes the off state real: a checkbox
+                                   that is only aria-disabled still toggles. #}
+                                <input type="checkbox" class="matching__check" x-model="row.selected"
+                                       :aria-label="row.title + ', ' + matchingKind(row)"
+                                       @click="if (matching.running || matching.done) $event.preventDefault()"
+                                       :aria-disabled="matching.running || matching.done ? 'true' : 'false'">
+                                <span class="matching__poster">
+                                    <img :src="row.current" alt="Current poster" loading="lazy">
+                                </span>
+                                <span class="matching__arrow" aria-hidden="true">→</span>
+                                {# One more try with the full-size image, as in the results
+                                   grid: some thumbnails are AVIF, which older browsers
+                                   cannot open. #}
+                                <span class="matching__poster">
+                                    <img :src="full ? row.url : row.thumb" alt="New poster" loading="lazy"
+                                         @error="full = true">
+                                </span>
+                                <span class="matching__text">
+                                    <span class="matching__title" x-text="row.title"></span>
+                                    <span class="matching__kind" x-text="matchingKind(row)"></span>
+                                    <span class="matching__status" x-show="row.status"
+                                          :data-status="row.status" x-text="matchingStatus(row)"></span>
+                                </span>
+                            </label>
+                            {# A poster whose licence compels a link needs it wherever the
+                               poster is shown, and this is such a place. The link at the
+                               top is only offered; this one is owed. #}
+                            <a class="matching__credit" x-show="row.attributionRequired"
+                               :href="row.page" target="_blank" rel="noopener">View source page</a>
+                        </li>
+                    </template>
+                </ul>
+                <template x-if="matching.notCovered.length">
+                    <div class="matching__missing">
+                        <h3>Not in this set</h3>
+                        <ul>
+                            <template x-for="(title, index) in matching.notCovered" :key="index">
+                                <li x-text="title"></li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
+            <div class="matching__foot">
+                {# Always in the page, so a screen reader is watching it before its text
+                   first changes. #}
+                <p class="matching__summary" role="status" x-text="matching.summary"></p>
+                {# Two buttons that change what they say rather than four that come and
+                   go: hiding the one just pressed would drop a keyboard user's place. #}
+                <div class="matching__actions">
+                    <button type="button" class="btn btn--accent" x-ref="matchingApply"
+                            x-show="matching.rows.length && (!matching.done || matchingCount('failed'))"
+                            @click="matching.done ? retryMatching() : applyMatching()"
+                            :aria-disabled="matching.running || (!matching.done && !matchingSelected()) ? 'true' : 'false'"
+                            x-text="matchingApplyLabel()"></button>
+                    <button type="button" class="btn" x-ref="matchingLeave"
+                            @click="matching.running ? stopMatching() : closeMatching()"
+                            :aria-disabled="matching.stopping ? 'true' : 'false'"
+                            x-text="matching.running ? (matching.stopping ? 'Stopping…' : 'Stop') : 'Close'"></button>
+                </div>
             </div>
         </div>
     </div>

@@ -34,12 +34,16 @@ use Throwable;
 final class MarqueeApiPosterSource implements PosterSource
 {
     /**
-     * The endpoint, version included. **This constant is the only place the API
-     * version appears.** It is not a setting and never has been:
+     * The API both addresses below belong to, version included. **This constant is
+     * the only place the API version appears.** It is not a setting and never has been:
      * `POSTER_SOURCE_URL` supplies the host alone, so moving between versions is
      * a code change with nothing stored to migrate.
      */
-    private const PATH = '/marquee/api/v3/posters';
+    private const API = '/marquee/api/v3';
+
+    private const POSTERS = self::API . '/posters';
+
+    private const SETS = self::API . '/sets';
 
     /**
      * The most posters the endpoint will return, asked for on every search.
@@ -67,8 +71,104 @@ final class MarqueeApiPosterSource implements PosterSource
             return PosterSearchResult::failed(PosterSearchOutcome::NoMatch);
         }
 
+        $answer = $this->request(self::POSTERS, $params, 'poster search');
+        if ($answer === null) {
+            return PosterSearchResult::failed(PosterSearchOutcome::Unavailable);
+        }
+
+        return $this->interpret($query, $answer['status'], $answer['data']);
+    }
+
+    public function set(PosterSetReference $reference): PosterSetResult
+    {
+        $answer = $this->request(
+            self::SETS,
+            ['id' => $reference->id, 'type' => $reference->type->value],
+            'poster set request',
+        );
+        if ($answer === null) {
+            return PosterSetResult::failed(PosterSetOutcome::Unavailable);
+        }
+
+        ['status' => $status, 'data' => $data] = $answer;
+        if (($data['success'] ?? null) !== true) {
+            $this->logFailure('poster set request failed', $status, $data);
+
+            return PosterSetResult::failed(match ($status) {
+                404 => PosterSetOutcome::NotFound,
+                429 => PosterSetOutcome::RateLimited,
+                default => PosterSetOutcome::Unavailable,
+            });
+        }
+
+        $items = $this->setItems($data['items'] ?? null);
+        if ($items === []) {
+            return PosterSetResult::failed(PosterSetOutcome::NotFound);
+        }
+
+        $set = is_array($data['set'] ?? null) ? $data['set'] : [];
+
+        return PosterSetResult::found(
+            new PosterSet(
+                // Every item kept has a creator, and a set has only one, so the
+                // set can always be credited even if its own field is missing.
+                creator: $this->str($set['creator'] ?? null) ?? (string) $items[0]->poster->creator,
+                items: $items,
+                page: $this->str($set['page'] ?? null),
+            ),
+            partial: ($data['code'] ?? null) === 'partial',
+        );
+    }
+
+    /**
+     * An item is skipped when it is missing something it cannot be used without:
+     * a type this application knows, a poster, or the name of who made it. The
+     * rest of the set is still good.
+     *
+     * @return list<PosterSetItem>
+     */
+    private function setItems(mixed $items): array
+    {
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $kept = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $type = PlexMediaType::fromString($this->str($item['type'] ?? null) ?? '');
+            $poster = $this->candidate($item['poster'] ?? null);
+            if ($type === null || $poster === null || $poster->creator === null) {
+                continue;
+            }
+            $kept[] = new PosterSetItem(
+                mediaType: $type,
+                title: $this->str($item['title'] ?? null) ?? '',
+                poster: $poster,
+                tmdbId: $this->tmdbId($item['tmdb_id'] ?? null),
+                seasonNumber: $this->int($item['season'] ?? null),
+            );
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Ask the service for something and decode what it says.
+     *
+     * An error status is returned like any other, because its body says why; null
+     * means there was no usable answer at all.
+     *
+     * @param array<string, string|int> $params
+     *
+     * @return array{status: int, data: array<array-key, mixed>}|null
+     */
+    private function request(string $path, array $params, string $what): ?array
+    {
         try {
-            $response = $this->http->request('GET', $this->baseUrl . self::PATH . '?' . http_build_query($params), [
+            $response = $this->http->request('GET', $this->baseUrl . $path . '?' . http_build_query($params), [
                 'headers' => [
                     'Accept' => 'application/json',
                     'X-Client-Info' => $this->clientInfo(),
@@ -77,25 +177,23 @@ final class MarqueeApiPosterSource implements PosterSource
                 'timeout' => 30,
                 'http_errors' => true,
             ]);
-            $status = $response->getStatusCode();
-            $body = (string) $response->getBody();
         } catch (BadResponseException $e) {
-            $status = $e->getResponse()->getStatusCode();
-            $body = (string) $e->getResponse()->getBody();
+            $response = $e->getResponse();
         } catch (Throwable $e) {
-            $this->log('poster search could not reach the service', ['error' => $e->getMessage()]);
+            $this->log($what . ' could not reach the service', ['error' => $e->getMessage()]);
 
-            return PosterSearchResult::failed(PosterSearchOutcome::Unavailable);
+            return null;
         }
 
-        $data = json_decode($body, true);
+        $status = $response->getStatusCode();
+        $data = json_decode((string) $response->getBody(), true);
         if (!is_array($data)) {
-            $this->log('poster search returned an unreadable response', ['status' => $status]);
+            $this->log($what . ' returned an unreadable response', ['status' => $status]);
 
-            return PosterSearchResult::failed(PosterSearchOutcome::Unavailable);
+            return null;
         }
 
-        return $this->interpret($query, $status, $data);
+        return ['status' => $status, 'data' => $data];
     }
 
     /**
@@ -111,11 +209,7 @@ final class MarqueeApiPosterSource implements PosterSource
     {
         if (($data['success'] ?? null) !== true) {
             $outcome = $this->failureOutcome($status);
-            $this->log('poster search failed', [
-                'status' => $status,
-                'code' => is_string($data['code'] ?? null) ? $data['code'] : null,
-                'error' => is_string($data['error'] ?? null) ? $data['error'] : null,
-            ]);
+            $this->logFailure('poster search failed', $status, $data);
 
             return PosterSearchResult::failed($outcome);
         }
@@ -317,33 +411,45 @@ final class MarqueeApiPosterSource implements PosterSource
 
         $candidates = [];
         foreach ($posters as $poster) {
-            if (!is_array($poster)) {
-                continue;
+            $candidate = $this->candidate($poster);
+            if ($candidate !== null) {
+                $candidates[] = $candidate;
             }
-            $url = $this->str($poster['url'] ?? null);
-            if ($url === null) {
-                continue;
-            }
-            $candidates[] = new PosterCandidate(
-                url: $url,
-                thumb: $this->str($poster['thumb'] ?? null),
-                source: $this->str($poster['source'] ?? null),
-                width: $this->int($poster['width'] ?? null),
-                height: $this->int($poster['height'] ?? null),
-                language: $this->str($poster['language'] ?? null),
-                score: $this->float($poster['score'] ?? null),
-                page: $this->str($poster['page'] ?? null),
-                // Identity with `true`, never truthiness. The field is sent only
-                // when it is true and omitted otherwise, so anything else is a
-                // value this client did not expect — and this is the one flag
-                // here whose misreading is a licence failure rather than a
-                // cosmetic one. A JSON "false" is a truthy string in PHP.
-                attributionRequired: ($poster['attribution_required'] ?? null) === true,
-                creator: $this->str($poster['creator'] ?? null),
-            );
         }
 
         return $candidates;
+    }
+
+    /**
+     * One poster, from a search or from a set: the two describe it identically.
+     * Null when it has no image address, which leaves nothing to show or apply.
+     */
+    private function candidate(mixed $poster): ?PosterCandidate
+    {
+        $url = is_array($poster) ? $this->str($poster['url'] ?? null) : null;
+        if (!is_array($poster) || $url === null) {
+            return null;
+        }
+        $set = is_array($poster['set'] ?? null) ? $poster['set'] : [];
+
+        return new PosterCandidate(
+            url: $url,
+            thumb: $this->str($poster['thumb'] ?? null),
+            source: $this->str($poster['source'] ?? null),
+            width: $this->int($poster['width'] ?? null),
+            height: $this->int($poster['height'] ?? null),
+            language: $this->str($poster['language'] ?? null),
+            score: $this->float($poster['score'] ?? null),
+            page: $this->str($poster['page'] ?? null),
+            // Identity with `true`, never truthiness. The field is sent only
+            // when it is true and omitted otherwise, so anything else is a
+            // value this client did not expect — and this is the one flag
+            // here whose misreading is a licence failure rather than a
+            // cosmetic one. A JSON "false" is a truthy string in PHP.
+            attributionRequired: ($poster['attribution_required'] ?? null) === true,
+            creator: $this->str($poster['creator'] ?? null),
+            set: PosterSetReference::parse($set['id'] ?? null, $set['type'] ?? null),
+        );
     }
 
     /**
@@ -396,6 +502,18 @@ final class MarqueeApiPosterSource implements PosterSource
         ];
 
         return base64_encode((string) json_encode($payload));
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private function logFailure(string $message, int $status, array $data): void
+    {
+        $this->log($message, [
+            'status' => $status,
+            'code' => is_string($data['code'] ?? null) ? $data['code'] : null,
+            'error' => is_string($data['error'] ?? null) ? $data['error'] : null,
+        ]);
     }
 
     /**

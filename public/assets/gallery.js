@@ -260,6 +260,25 @@
         };
     }
 
+    // A matching set review with nothing in it, which is how it starts and what
+    // closing it goes back to.
+    function emptyMatching() {
+        return {
+            open: false,
+            loading: false,
+            error: '',
+            notice: '',
+            creator: '',
+            page: '',
+            rows: [],
+            notCovered: [],
+            running: false,
+            stopping: false,
+            done: false,
+            summary: '',
+        };
+    }
+
     // A touch device has no hover, so there is no room for a card overlay; taps
     // open the action tray instead.
     function isTouch() {
@@ -1214,7 +1233,12 @@
                 // from may have been cleared by the time it is posted.
                 // `applying` is the in-flight flag for the final "Change poster"
                 // confirm, driving the progress overlay and the disabled button.
-                preview: { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '' },
+                preview: { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '', set: null },
+                // The review of a matching set, opened from the preview and stacked over
+                // it. Each row gains a `status` once posters are being changed. See
+                // openMatching.
+                matching: emptyMatching(),
+                _matchingAsked: 0,
                 sortOpen: false,
                 importOpen: false,
                 importLoading: false,
@@ -1772,7 +1796,8 @@
                 // on directly.
                 // `page` is the supplying service's own page for the work, and
                 // `service` is that service's display name, and `creator` is whoever
-                // made the poster when they have to be named. All are passed only by
+                // made the poster when they have to be named. `set` names the matching
+                // set the poster belongs to, if any. All are passed only by
                 // the Find Posters call site. The other three tabs preview an
                 // address the user supplied or artwork Plex holds, neither of
                 // which has a service to name, so they pass nothing and take the
@@ -1784,7 +1809,7 @@
                 // first place the browser learned a provider — undoing the reason
                 // it is withheld. What is passed is the section's own label,
                 // which the server already resolved.
-                openPreview: function (src, source, file, token, page, service, creator) {
+                openPreview: function (src, source, file, token, page, service, creator, set) {
                     this._revokePreviewSrc();
                     this.preview = {
                         open: true,
@@ -1798,11 +1823,12 @@
                         page: page || '',
                         service: service || '',
                         creator: creator || '',
+                        set: set || null,
                     };
                 },
                 closePreview: function () {
                     this._revokePreviewSrc();
-                    this.preview = { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '' };
+                    this.preview = { open: false, src: '', loaded: false, confirming: false, applying: false, source: '', file: null, token: '', page: '', service: '', creator: '', set: null };
                 },
                 // A blob URL holds its Blob alive until it is revoked, so an
                 // upload preview that is merely replaced or closed would leak the
@@ -1900,8 +1926,13 @@
                             // is re-rendered solely when that card is not on
                             // screen to update — a change made from a card the
                             // user can see never disturbs the view.
-                            if (posterStored(doc) && !refreshCard(category, filename)) {
-                                dispatch('gallery:refresh', {});
+                            //
+                            // Either way the neighbouring categories held for the
+                            // swipe have to go, since they may show the old poster.
+                            if (posterStored(doc)) {
+                                dispatch(refreshCard(category, filename)
+                                    ? 'gallery:posters-changed'
+                                    : 'gallery:refresh', {});
                             }
                         })
                         .catch(function () { self.notify('Could not update the poster.'); self.preview.confirming = false; })
@@ -1909,6 +1940,187 @@
                         // failed change would leave the preview stranded behind
                         // an overlay that never lifts.
                         .finally(function () { self.preview.applying = false; });
+                },
+
+                // Matching sets. The review is reached from a poster the user is
+                // already previewing, and lists what the set would change here.
+                //
+                // The set is asked for only now, not when the preview opened: most
+                // previews are closed again, and each request reaches the service
+                // that hosts the posters.
+                openMatching: function () {
+                    var self = this;
+                    var set = this.preview.set;
+                    if (!set || this.matching.open) { return; }
+                    this.matching = Object.assign(emptyMatching(), { open: true, loading: true });
+                    // A slow answer can arrive after this review was closed, and even
+                    // after another was opened. It is only wanted by the one that asked.
+                    //
+                    // A number, not an object: Alpine hands back a wrapped copy of any
+                    // object kept here, which never equals the original.
+                    var asked = ++this._matchingAsked;
+                    var query = new URLSearchParams({
+                        filename: this.change.filename,
+                        id: set.id,
+                        type: set.type,
+                        url: this.preview.src,
+                    });
+                    fetch('/library/' + this.change.category + '/matching-set?' + query,
+                        { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                        .then(function (r) {
+                            if (!r.ok) { throw new Error('Set failed'); }
+                            return r.json();
+                        })
+                        .then(function (d) {
+                            if (self._matchingAsked !== asked) { return; }
+                            self.matching.loading = false;
+                            self.matching.error = d.error || '';
+                            self.matching.notice = d.notice || '';
+                            self.matching.creator = d.creator || '';
+                            self.matching.page = d.page || '';
+                            self.matching.notCovered = d.notCovered || [];
+                            self.matching.rows = (d.rows || []).map(function (row) {
+                                return Object.assign({ status: '', message: '' }, row);
+                            });
+                        })
+                        .catch(function () {
+                            if (self._matchingAsked !== asked) { return; }
+                            self.matching.loading = false;
+                            self.matching.error = 'The matching set could not be loaded.';
+                        });
+                },
+                // Refused while posters are being changed: the work would carry on
+                // with nothing on screen to say so, or to stop it.
+                closeMatching: function () {
+                    if (this.matching.running) { return; }
+                    this._matchingAsked++;
+                    this.matching = emptyMatching();
+                },
+                matchingSelected: function () {
+                    return this.matching.rows.filter(function (row) { return row.selected; }).length;
+                },
+                matchingCount: function (status) {
+                    return this.matching.rows.filter(function (row) { return row.status === status; }).length;
+                },
+                matchingApplyLabel: function () {
+                    if (this.matching.running) { return 'Changing…'; }
+                    if (this.matching.done) { return 'Retry failed'; }
+                    var count = this.matchingSelected();
+                    return 'Change ' + count + (count === 1 ? ' poster' : ' posters');
+                },
+                // What tells rows with the same title apart. The library is only sent
+                // when the items come from more than one.
+                matchingKind: function (row) {
+                    return [row.type, row.library].filter(Boolean).join(', ');
+                },
+                matchingStatus: function (row) {
+                    var words = {
+                        waiting: 'Waiting',
+                        changing: 'Changing…',
+                        changed: 'Changed',
+                        skipped: 'Not changed',
+                    };
+                    return words[row.status] || row.message;
+                },
+                applyMatching: function () {
+                    if (this.matching.running || this.matching.done) { return; }
+                    this._runMatching(this.matching.rows.filter(function (row) { return row.selected; }));
+                },
+                // Only the failed ones. A poster that was stored but not sent is not
+                // among them: it is already changed here, and Send to Plex is what
+                // finishes it.
+                retryMatching: function () {
+                    if (this.matching.running) { return; }
+                    this._runMatching(this.matching.rows.filter(function (row) { return row.status === 'failed'; }));
+                },
+                stopMatching: function () {
+                    if (!this.matching.running || this.matching.stopping) { return; }
+                    this.matching.stopping = true;
+                    this.matching.summary = 'Stopping after this poster…';
+                },
+                // One poster at a time, through the same address a single change uses,
+                // so each gets the same checks and the same upload and lock. Each one
+                // is seconds of downloading and uploading; a single request for them
+                // all could outlast the time a proxy allows, and would have nothing to
+                // show until the end.
+                _runMatching: function (rows) {
+                    var self = this;
+                    if (!rows.length) { return; }
+                    var offScreen = false;
+                    this.matching.running = true;
+                    this.matching.stopping = false;
+                    this.matching.done = false;
+                    rows.forEach(function (row) { row.status = 'waiting'; row.message = ''; });
+
+                    function next(i) {
+                        if (i >= rows.length || self.matching.stopping) { return Promise.resolve(); }
+                        var row = rows[i];
+                        row.status = 'changing';
+                        self.matching.summary = 'Changing ' + (i + 1) + ' of ' + rows.length
+                            + '. Please keep this page open.';
+                        return self._changeMatchingRow(row).then(function () {
+                            var stored = row.status === 'changed' || row.status === 'not_sent';
+                            if (stored && !refreshCard(row.category, row.filename)) { offScreen = true; }
+                            return next(i + 1);
+                        });
+                    }
+
+                    next(0).then(function () { self._finishMatching(rows, offScreen); });
+                },
+                // Always settles, and never rejects: one poster going wrong must not
+                // stop the ones after it.
+                _changeMatchingRow: function (row) {
+                    var body = new FormData();
+                    body.append('filename', row.filename);
+                    body.append('url', row.url);
+                    return fetch('/library/' + row.category + '/change/url', {
+                        method: 'POST',
+                        body: body,
+                        headers: withCsrf({ Accept: 'application/json', 'X-Requested-With': 'fetch' }),
+                        credentials: 'same-origin',
+                    })
+                        .then(function (r) {
+                            if (!r.ok) { throw new Error('Change failed'); }
+                            return r.json();
+                        })
+                        .then(function (d) {
+                            var known = d.status === 'changed' || d.status === 'not_sent';
+                            row.message = d.message || 'Could not change this poster.';
+                            row.status = known ? d.status : 'failed';
+                        })
+                        .catch(function () {
+                            row.message = 'Could not change this poster.';
+                            row.status = 'failed';
+                        });
+                },
+                _finishMatching: function (rows, offScreen) {
+                    var self = this;
+                    rows.forEach(function (row) {
+                        if (row.status === 'waiting') { row.status = 'skipped'; }
+                    });
+                    this.matching.running = false;
+                    this.matching.stopping = false;
+                    this.matching.done = true;
+                    // Counted over every row, not this run's, so that after a retry it
+                    // still describes the whole set.
+                    this.matching.summary = [
+                        ['changed', 'changed'],
+                        ['not_sent', 'stored but not sent to Plex'],
+                        ['failed', 'failed'],
+                        ['skipped', 'not changed'],
+                    ].map(function (part) {
+                        var count = self.matchingCount(part[0]);
+                        return count ? count + ' ' + part[1] : '';
+                    }).filter(Boolean).join(', ');
+                    // With nothing to retry the button that was pressed is about to be
+                    // hidden, which would drop a keyboard user's place. Move it to the
+                    // one that stays.
+                    if (!this.matchingCount('failed') && document.activeElement === this.$refs.matchingApply) {
+                        this.$refs.matchingLeave.focus({ preventScroll: true });
+                    }
+                    // Once at the end and not per poster. Cards that are on screen were
+                    // updated as each poster finished; this is for the rest.
+                    dispatch(offScreen ? 'gallery:refresh' : 'gallery:posters-changed', {});
                 },
             });
         });
@@ -2628,6 +2840,14 @@
         window.addEventListener('gallery:refresh', function () {
             noteLibraryMutation();
             load(currentUrl(), false).then(function () { primeNeighbours(); });
+        });
+
+        // Posters changed and their cards are already up to date, so the grid stays
+        // as it is. The neighbouring categories held for the swipe are not: they
+        // may show the same posters as they were.
+        window.addEventListener('gallery:posters-changed', function () {
+            noteLibraryMutation();
+            primeNeighbours();
         });
 
         // ---- The category swipe (touch only) ----
