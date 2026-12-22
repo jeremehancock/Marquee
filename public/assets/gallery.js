@@ -137,6 +137,21 @@
         return null;
     }
 
+    // Given a control on a card the grid has since redrawn, the same control on
+    // the card that took its place, or null when there is none. The old card is
+    // out of the page but still whole, so it can still say which poster it was
+    // for and where in it the control sat.
+    function redrawnControl(node) {
+        function controls(card) {
+            return Array.prototype.slice.call(card.querySelectorAll('a[href], button'));
+        }
+        var was = node.closest('.card');
+        var change = was && was.querySelector('[data-action="change"]');
+        if (!change) { return null; }
+        var now = cardFor(change.getAttribute('data-category'), change.getAttribute('data-filename'));
+        return (now && controls(now)[controls(was).indexOf(node)]) || null;
+    }
+
     // Rewrite everything on the card that carries the poster's URL, and report
     // whether the card was there to rewrite — a caller that gets false has to
     // fall back to re-rendering the grid rather than leave a stale image up.
@@ -619,6 +634,13 @@
         }
 
         function restore(chain) {
+            // The grid can be redrawn while an overlay is open, as it is after a
+            // matching set. The card is then still there to go back to, but as a
+            // different element.
+            if (chain.length && !chain[0].isConnected) {
+                var control = redrawnControl(chain[0]);
+                if (control && focus(control)) { return; }
+            }
             for (var i = 0; i < chain.length; i++) {
                 if (chain[i].isConnected && focus(chain[i])) { return; }
             }
@@ -658,9 +680,18 @@
             // Close before open, topmost first, so a dismissal hands focus back
             // before anything else claims it.
             for (var i = stack.length - 1; i >= 0; i--) {
-                if (open.indexOf(stack[i].dialog) === -1) {
-                    restore(stack.splice(i, 1)[0].origin);
-                }
+                if (open.indexOf(stack[i].dialog) !== -1) { continue; }
+                var closed = stack.splice(i, 1)[0];
+                var above = stack[i];
+                if (!above) { restore(closed.origin); continue; }
+                // Closed from under one that is still open. Applying a poster
+                // does this: both dialogs are told to close together, but the
+                // one underneath counts as closed as soon as it starts to fade,
+                // a frame before the preview over it is hidden. Moving focus now
+                // would take it from the overlay still open, and that overlay
+                // would later hand it to a dialog on its way out. So it inherits
+                // the way back instead.
+                if (above.origin.indexOf(closed.dialog) !== -1) { above.origin = closed.origin; }
             }
 
             for (var j = 0; j < open.length; j++) {
@@ -1505,6 +1536,11 @@
                 },
 
                 closeOrphans: function () {
+                    // Escape is listened for on the window, so this runs on every
+                    // press, whichever overlay the press was for. Without this
+                    // check each one redrew the whole grid, taking with it the
+                    // button that had just been given focus back.
+                    if (!this.orphansOpen) { return; }
                     this.orphansOpen = false;
                     // Deleting orphans removes posters that may be shown in the
                     // gallery, so refresh the grid when the tray closes.
@@ -2231,8 +2267,27 @@
             return to >= 0 && to < categoryPaths.length ? categoryPaths[to] : null;
         }
 
+        // Replacing the grid removes whatever in it had focus, and the browser
+        // then drops focus on the document body: the next Tab starts from the top
+        // of the page. This happens right after a dialog has handed focus back to
+        // a card, because deleting a poster, or applying a matching set that
+        // reaches past this page, redraws the grid once the dialog has closed.
+        function refocus(lost) {
+            var control = redrawnControl(lost);
+            if (control) {
+                control.focus({ preventScroll: true });
+                if (document.activeElement === control) { return; }
+            }
+            // The card is gone, or what was lost was not on one.
+            results.setAttribute('tabindex', '-1');
+            results.focus({ preventScroll: true });
+        }
+
         function setResults(html) {
+            var active = document.activeElement;
+            var lost = active !== results && results.contains(active) ? active : null;
             results.innerHTML = html;
+            if (lost) { refocus(lost); }
             initImages(results);
             setupInfinite();
         }
