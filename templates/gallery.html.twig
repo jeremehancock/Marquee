@@ -530,6 +530,8 @@
                 </div>
                 <p class="alert" x-show="matching.error" x-text="matching.error"></p>
                 <p class="alert" x-show="matching.notice" x-text="matching.notice"></p>
+                {# Plain text, not an alert: nothing has gone wrong. #}
+                <p class="stats" x-show="matching.note" x-text="matching.note"></p>
                 <p class="stats" x-show="matching.rows.length && !matching.running && !matching.done">
                     Untick any poster you want to keep as it is.
                 </p>

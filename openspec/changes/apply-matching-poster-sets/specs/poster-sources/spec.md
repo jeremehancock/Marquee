@@ -85,8 +85,13 @@ the review SHALL change nothing and SHALL return the user to the preview.
 - **THEN** season 6 is listed as not in the set and cannot be selected
 
 #### Scenario: Nothing else matches
-- **WHEN** only the item the user started from is covered
-- **THEN** the review says that nothing else in the set is in the library
+- **WHEN** a set has several posters and only the item the user started from is covered
+- **THEN** the review says that the set has other posters, but none for anything else in
+  the library
+
+#### Scenario: A set of one poster
+- **WHEN** the set was read in full and holds only the poster the user was previewing
+- **THEN** the review says that it is the only poster in the set
 
 #### Scenario: An incomplete set
 - **WHEN** the poster source reports that some of the set could not be read

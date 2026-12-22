@@ -34,6 +34,7 @@ Do not push group 6 in parts. The creator's name must exist in every build that 
 - [x] 6.4 Apply the ticked rows one at a time with results, Stop, Retry failed and card updates (design Decisions 5 and 6). Verify in a browser: a full run, one forced failure followed by a retry, Stop partway, and a double press on the button starting only one run.
 - [x] 6.5 Check Escape and focus: Escape closes only the review, focus returns to **View matching set**, and nothing closes while posters are being changed. Verify by keyboard in a browser, and pin the Escape guards in a test.
 - [x] 6.6 Discard the neighbouring categories held for the phone swipe after a single poster is changed, as a matching set does. Verify in a browser that both neighbours are fetched again after the change, and pin it in `TabSwipeTest`.
+- [x] 6.7 Tell a set of one poster apart from a set whose other posters are for items not in the library, and show both as plain text. Verify in `MatchingSetTest`.
 
 ## 7. Docs
 

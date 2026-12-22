@@ -26,6 +26,7 @@ use App\Poster\Source\PosterQuery;
 use App\Poster\Source\PosterSearchOutcome;
 use App\Poster\Source\PosterSearchResult;
 use App\Poster\Source\PosterSection;
+use App\Poster\Source\PosterSet;
 use App\Poster\Source\PosterSetOutcome;
 use App\Poster\Source\PosterSetReference;
 use App\Poster\Source\PosterSource;
@@ -413,7 +414,10 @@ final class ChangePosterController
                     . ($named ? ' (' . $item->libraryTitle . ')' : ''),
                 $review->notCovered,
             ),
-            'notice' => $this->matchingNotice($review, $result->outcome),
+            'notice' => $result->outcome === PosterSetOutcome::Partial
+                ? 'Some of this set could not be read, so posters may be missing.'
+                : null,
+            'note' => $this->matchingNote($review, $result->set, $result->outcome),
             'error' => null,
         ]);
     }
@@ -426,6 +430,7 @@ final class ChangePosterController
             'rows' => [],
             'notCovered' => [],
             'notice' => null,
+            'note' => null,
             'error' => $error,
         ]);
     }
@@ -477,21 +482,25 @@ final class ChangePosterController
     }
 
     /**
-     * Anything the user should know about a set that did load.
+     * Why a set that loaded has little or nothing to offer, or null when it does.
+     *
+     * A set of one poster and a set whose other posters are for things the user
+     * does not have look the same in the list, so each says which it is. A set
+     * that could not be read in full is never called a set of one.
      */
-    private function matchingNotice(MatchingSetReview $review, PosterSetOutcome $outcome): ?string
+    private function matchingNote(MatchingSetReview $review, PosterSet $set, PosterSetOutcome $outcome): ?string
     {
-        $notices = [];
-        if ($outcome === PosterSetOutcome::Partial) {
-            $notices[] = 'Some of this set could not be read, so posters may be missing.';
-        }
         if ($review->rows === []) {
-            $notices[] = 'Nothing in this set is in your library.';
-        } elseif ($review->coversOnlyTheStart()) {
-            $notices[] = 'Nothing else in this set is in your library.';
+            return 'Nothing in this set is in your library.';
+        }
+        if (!$review->coversOnlyTheStart()) {
+            return null;
+        }
+        if (count($set->items) > 1) {
+            return 'This set has other posters, but none for anything else in your library.';
         }
 
-        return $notices === [] ? null : implode(' ', $notices);
+        return $outcome === PosterSetOutcome::Partial ? null : 'This is the only poster in this set.';
     }
 
     private function setMessageFor(PosterSetOutcome $outcome): string

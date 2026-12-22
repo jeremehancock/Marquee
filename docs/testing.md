@@ -299,6 +299,7 @@ press **View matching set**.
 | **Stop** partway | The current poster finishes and the rest are left alone |
 | A poster over **Maximum upload size** | That one fails with the reason, and the others are still changed |
 | Closing while it runs | Refused, by Escape, the backdrop and dragging the tray down alike |
+| A set with only one poster | Says it is the only poster in the set, as plain text and not as a warning |
 | A TMDB poster | No **View matching set** button |
 
 **Every candidate links back to where it came from**, in two places: a corner

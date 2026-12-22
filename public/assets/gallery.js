@@ -268,6 +268,7 @@
             loading: false,
             error: '',
             notice: '',
+            note: '',
             creator: '',
             page: '',
             rows: [],
@@ -1976,6 +1977,7 @@
                             self.matching.loading = false;
                             self.matching.error = d.error || '';
                             self.matching.notice = d.notice || '';
+                            self.matching.note = d.note || '';
                             self.matching.creator = d.creator || '';
                             self.matching.page = d.page || '';
                             self.matching.notCovered = d.notCovered || [];

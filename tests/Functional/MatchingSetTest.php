@@ -90,6 +90,7 @@ final class MatchingSetTest extends AppTestCase
         self::assertSame('willtong93', $payload['creator']);
         self::assertSame('https://example.test/sets/1', $payload['page']);
         self::assertNull($payload['notice']);
+        self::assertNull($payload['note']);
         self::assertNull($payload['error']);
         self::assertSame([], $payload['notCovered']);
 
@@ -114,7 +115,7 @@ final class MatchingSetTest extends AppTestCase
         ], $row);
     }
 
-    public function testSaysWhenNothingElseMatchesAndWhenTheSetIsIncomplete(): void
+    public function testSaysWhenTheSetIsIncomplete(): void
     {
         $payload = $this->ask(new FakePosterSource(setResult: PosterSetResult::found($this->matrix(null), partial: true)));
 
@@ -122,10 +123,25 @@ final class MatchingSetTest extends AppTestCase
         self::assertCount(1, $payload['rows']);
         self::assertIsArray($payload['rows'][0]);
         self::assertNull($payload['rows'][0]['library'], 'One library needs no naming.');
-        self::assertSame(
-            'Some of this set could not be read, so posters may be missing. Nothing else in this set is in your library.',
-            $payload['notice'],
-        );
+        self::assertSame('Some of this set could not be read, so posters may be missing.', $payload['notice']);
+        self::assertNull($payload['note'], 'A set that was not read in full may have more than one poster.');
+    }
+
+    public function testASetOfOneIsToldApartFromASetWithNothingElseForThisLibrary(): void
+    {
+        $one = $this->matrix(null);
+        $payload = $this->ask(new FakePosterSource(setResult: PosterSetResult::found($one)));
+        self::assertSame('This is the only poster in this set.', $payload['note']);
+        self::assertNull($payload['notice']);
+
+        $more = new PosterSet('willtong93', [...$one->items, new PosterSetItem(
+            PlexMediaType::Movie,
+            'Alien',
+            new PosterCandidate('https://img/b.jpg', creator: 'willtong93'),
+            '348',
+        )]);
+        $payload = $this->ask(new FakePosterSource(setResult: PosterSetResult::found($more)));
+        self::assertSame('This set has other posters, but none for anything else in your library.', $payload['note']);
     }
 
     public function testEachFailureSaysSomethingDifferent(): void
