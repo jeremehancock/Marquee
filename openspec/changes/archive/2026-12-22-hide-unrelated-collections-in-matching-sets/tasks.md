@@ -13,4 +13,4 @@
 ## 3. Check the whole thing
 
 - [x] 3.1 Run `composer test`, `composer stan` and `composer cs`. All must pass.
-- [ ] 3.2 Owner opens the Austin Powers and Ready or Not sets on `:dev`. The Will Ferrell and Horror collections are not listed, and the sets' own films and collections still are. Nothing needs to be applied.
+- [x] 3.2 Owner opens the Austin Powers and Ready or Not sets on `:dev`. The Will Ferrell and Horror collections are not listed, and the sets' own films and collections still are. Nothing needs to be applied.
