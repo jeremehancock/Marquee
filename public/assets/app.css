@@ -3953,9 +3953,9 @@ h1 {
     }
 
     /* Side by side where the other dialogs stack, because the list above needs the
-       height. Reversed as they are, so the action still leads. */
+       height. */
     .matching__actions {
-        flex-direction: row-reverse;
+        flex-direction: row;
         margin-top: 0;
     }
 

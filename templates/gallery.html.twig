@@ -594,17 +594,17 @@
                 <p class="matching__summary" role="status" x-text="matching.summary"></p>
                 {# Two buttons that change what they say rather than four that come and
                    go: hiding the one just pressed would drop a keyboard user's place.
-                   In the order every dialog here uses: the way out, then the action. #}
+                   The action, then the way out, as in the preview this opens from. #}
                 <div class="modal__actions matching__actions">
-                    <button type="button" class="btn" x-ref="matchingLeave"
-                            @click="matching.running ? stopMatching() : closeMatching()"
-                            :aria-disabled="matching.stopping ? 'true' : 'false'"
-                            x-text="matchingLeaveLabel()"></button>
                     <button type="button" class="btn btn--accent" x-ref="matchingApply"
                             x-show="matching.rows.length && (!matching.done || matchingCount('failed'))"
                             @click="matching.done ? retryMatching() : applyMatching()"
                             :aria-disabled="matching.running || (!matching.done && !matchingSelected()) ? 'true' : 'false'"
                             x-text="matchingApplyLabel()"></button>
+                    <button type="button" class="btn" x-ref="matchingLeave"
+                            @click="matching.running ? stopMatching() : closeMatching()"
+                            :aria-disabled="matching.stopping ? 'true' : 'false'"
+                            x-text="matchingLeaveLabel()"></button>
                 </div>
             </div>
         </div>
