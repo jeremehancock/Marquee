@@ -91,7 +91,9 @@ and link to its source page when it has them. Closing it SHALL return to the rev
 it was.
 
 Related library items the set has no poster for SHALL be listed as not covered. Closing
-the review SHALL change nothing and SHALL return the user to the preview.
+the review SHALL change nothing. It SHALL return the user to the preview, unless posters
+from the set were changed, in which case it SHALL close the preview and the change dialog
+as well, as changing a single poster does.
 
 #### Scenario: Leaving one out
 - **WHEN** a user unticks one of six offered items and applies the set
@@ -123,6 +125,14 @@ the review SHALL change nothing and SHALL return the user to the preview.
 #### Scenario: Closing the review
 - **WHEN** a user closes the review without applying
 - **THEN** no poster is changed and the preview they came from is still open
+
+#### Scenario: Closing the review after applying
+- **WHEN** a user applies a set, at least one poster is changed, and they close the review
+- **THEN** the preview and the change dialog close too, and the gallery is shown
+
+#### Scenario: Closing the review after every poster failed
+- **WHEN** a user applies a set, no poster could be changed, and they close the review
+- **THEN** the preview they came from is still open
 
 ### Requirement: Applying a set changes each poster independently
 The system SHALL apply the selected posters one at a time, each under the same rules as

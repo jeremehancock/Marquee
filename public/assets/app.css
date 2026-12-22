@@ -3007,10 +3007,10 @@ h1 {
     display: none;
 }
 
+/* The dialog's own button row (.modal__actions), minus the gap above it: the
+   summary line already keeps its distance. */
 .matching__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
+    margin-top: 0;
 }
 
 /* Fullscreen viewer */
@@ -3925,11 +3925,6 @@ h1 {
         }
     }
 
-    .matching__actions .btn {
-        flex: 1 1 auto;
-        padding: 13px 12px;
-    }
-
     .modal__actions {
         flex-direction: column-reverse;
         gap: 8px;
@@ -3947,6 +3942,18 @@ h1 {
         padding: 13px 12px;
         font-size: 0.95rem;
         text-align: center;
+    }
+
+    /* Side by side where the other dialogs stack, because the list above needs the
+       height. Reversed as they are, so the action still leads. */
+    .matching__actions {
+        flex-direction: row-reverse;
+        margin-top: 0;
+    }
+
+    .matching__actions .btn {
+        flex: 1 1 auto;
+        width: auto;
     }
 
     /* Native-app styling for the import form inside its tray: the media-type

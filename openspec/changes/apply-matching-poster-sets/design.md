@@ -112,6 +112,8 @@ While posters are being changed:
 
 Afterwards the review stays open with each row's result and a summary, such as "5 changed, 1 failed". **Retry failed** resends only the rows marked failed. A `not_sent` row is not retried this way: its poster is already stored, and **Send to Plex** is the right action.
 
+Closing it after anything was changed also closes the preview and the change dialog, as a single change does. If nothing was changed, it goes back to the preview.
+
 Changed cards are updated with `refreshCard()`, as they are now. Whole-gallery refresh is done at most once, at the end, if any changed card was not on screen.
 
 ### Decision 7: A dialog stacked above the preview

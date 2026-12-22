@@ -549,4 +549,17 @@ final class DialogFocusTest extends TestCase
             $this->script(),
         );
     }
+
+    /**
+     * After a set has changed something, closing the review closes what is under it,
+     * as a single change does. After nothing has, it goes back to the preview.
+     */
+    public function testClosingAnAppliedSetClosesEverything(): void
+    {
+        self::assertMatchesRegularExpression(
+            "/var applied = this\.matchingCount\('changed'\) \+ this\.matchingCount\('not_sent'\) > 0;"
+            . '.*?if \(applied\) \{\s*this\.closePreview\(\);\s*this\.change\.open = false;\s*\}/s',
+            $this->script(),
+        );
+    }
 }

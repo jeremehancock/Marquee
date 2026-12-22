@@ -1999,10 +1999,19 @@
                 },
                 // Refused while posters are being changed: the work would carry on
                 // with nothing on screen to say so, or to stop it.
+                //
+                // Once anything was changed the job is done, so everything under this
+                // closes too, as it does after a single poster. Going back to a poster
+                // that was just applied would read as though it still had to be.
                 closeMatching: function () {
                     if (this.matching.running) { return; }
+                    var applied = this.matchingCount('changed') + this.matchingCount('not_sent') > 0;
                     this._matchingAsked++;
                     this.matching = emptyMatching();
+                    if (applied) {
+                        this.closePreview();
+                        this.change.open = false;
+                    }
                 },
                 // Look at one poster of the set full screen. Allowed while posters are
                 // being changed: it touches nothing, and the work carries on.
