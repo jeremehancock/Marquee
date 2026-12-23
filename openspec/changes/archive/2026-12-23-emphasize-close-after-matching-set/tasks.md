@@ -9,4 +9,4 @@
 ## 2. Check the whole thing
 
 - [x] 2.1 Run `composer test`, `composer stan` and `composer cs`. All must pass.
-- [ ] 2.2 Owner applies a matching set on `:dev`, on a desktop and on a phone. Cancel and Stop are secondary, and Close turns amber when the run finishes with no failures.
+- [x] 2.2 Owner applies a matching set on `:dev`, on a desktop and on a phone. Cancel and Stop are secondary, and Close turns amber when the run finishes with no failures.

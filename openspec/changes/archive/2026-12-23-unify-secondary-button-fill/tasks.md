@@ -13,4 +13,4 @@
 
 - [x] 2.1 Run `composer test`, `composer stan` and `composer cs`. All must pass.
 - [x] 2.2 Compare before and after in a browser, at desktop and phone widths: a confirmation with Delete, the poster preview, the matching set review, a card's actions, a tray, sort, pagination, the header with a pointer over it, and a switched-off button.
-- [ ] 2.3 Owner checks the same places on `:dev`, on a desktop and on a phone, and is happy with the greys and the red.
+- [x] 2.3 Owner checks the same places on `:dev`, on a desktop and on a phone, and is happy with the greys and the red.
