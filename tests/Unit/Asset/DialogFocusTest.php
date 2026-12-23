@@ -564,6 +564,27 @@ final class DialogFocusTest extends TestCase
     }
 
     /**
+     * Close is the emphasised button once it is the only one left, and at no other
+     * time. The two conditions have to agree: if the emphasis came on while the
+     * button beside it was still offered, there would be two primary buttons.
+     */
+    public function testClosingAFinishedSetIsTheEmphasisedAction(): void
+    {
+        $markup = $this->markup('gallery.html.twig');
+
+        self::assertMatchesRegularExpression(
+            '/<button type="button" class="btn" x-ref="matchingLeave"\s+'
+            . ':class="matching\.done && !matchingCount\(\'failed\'\) \? \'btn--accent\' : \'\'"/',
+            $markup,
+        );
+        self::assertStringContainsString(
+            'x-show="matching.rows.length && (!matching.done || matchingCount(\'failed\'))"',
+            $markup,
+            'The apply button must be hidden exactly when Close takes the emphasis.',
+        );
+    }
+
+    /**
      * Escape reaches every overlay's handler, open or not. The orphans tray's
      * redraws the grid, so without its guard every Escape replaced the card that
      * had just been given focus back, and left focus on the document body.

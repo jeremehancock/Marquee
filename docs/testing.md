@@ -297,7 +297,7 @@ press **View matching set**.
 | The creator | "Posters by" and the name, still visible with the list scrolled to its end. A missing name is worth blocking a release for |
 | Tap a current or new poster in the list | It opens full screen, and closing it returns to the list with the same ticks. A new one names its creator |
 | Untick one, then apply | The button's number drops by one, and that item is unchanged in Marquee and in Plex |
-| The button beside **Change posters** | **Cancel** before applying, **Stop** while it runs, **Close** afterwards |
+| The button beside **Change posters** | **Cancel** before applying, **Stop** while it runs, **Close** afterwards. Close is amber if nothing failed, and plain while **Retry failed** is offered beside it |
 | Close it afterwards | Back to the gallery, not to the poster you started from. If every poster failed, back to that poster |
 | After it finishes | Every other poster shows in Plex and is locked: refresh the item's metadata in Plex and it stays |
 | **Stop** partway | The current poster finishes and the rest are left alone |
