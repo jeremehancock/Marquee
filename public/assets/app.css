@@ -12,11 +12,13 @@
     --bg: #1c1e24;
     --surface: #282a2d;
     --surface-2: #33363d;
+    --surface-3: #3c4048;
     --ink: #e9e6df;
     --muted: #9aa0aa;
     --accent: #e5a00d;
     --accent-dim: #b9800c;
     --border: #34373d;
+    --border-strong: #4b515b;
 
     /* Elevation. Five tiers, keyed to the z-index ladder documented in the Modal
        section (pinned controls 30, the topbar 35, tab bar 40, trays 50, dialogs 55,
@@ -332,6 +334,7 @@ body {
 .topbar .topnav__desktop .nav-item:hover,
 .topbar .topnav__desktop .nav-item:focus-visible {
     background: var(--surface-2);
+    border-color: var(--border-strong);
     color: var(--ink);
 }
 
@@ -420,6 +423,7 @@ body {
 .topbar .navmenu__panel .nav-item:hover,
 .topbar .navmenu__panel .nav-item:focus-visible {
     background: var(--surface-2);
+    border-color: var(--border-strong);
     color: var(--ink);
 }
 
@@ -836,7 +840,7 @@ h1 {
 
 @media (hover: hover) {
     .input:hover {
-        border-color: #4b515b;
+        border-color: var(--border-strong);
     }
 }
 
@@ -1135,9 +1139,9 @@ h1 {
 .btn {
     display: inline-block;
     padding: 8px 14px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--surface);
+    background: var(--surface-2);
     color: var(--ink);
     font: inherit;
     text-decoration: none;
@@ -1149,6 +1153,12 @@ h1 {
                 transform var(--dur-fast) var(--ease-standard);
 }
 
+/* The fill differs from everything a button sits on: the page, a panel or dialog,
+   a tray, and the backdrop behind a poster. That is why no place needs a fill of
+   its own, and why one must not be added: a button that takes its colour from
+   where it is looks different in each place. The header's navigation is the one
+   exception, being unfilled on purpose. SecondaryButtonTest holds this. */
+
 /* The off state is excluded here rather than undone below. A disabled rule
    placed after these would win by specificity accident, and every hover rule
    added later would have to be re-checked against it; excluding it in the
@@ -1158,9 +1168,11 @@ h1 {
    something, and an inert control that brightens is worse than one that never
    reacted at all. */
 @media (hover: hover) {
-    .btn:not(:disabled):not([aria-disabled='true']):hover {
-        background: var(--surface-2);
-        border-color: #4b515b;
+    /* Not the header's entries: this rule ties with theirs and comes later, so it
+       would win. `:where()` keeps the exclusion from outranking the variants. */
+    .btn:where(:not(.topnav__desktop *)):not(:disabled):not([aria-disabled='true']):hover {
+        background: var(--surface-3);
+        border-color: color-mix(in srgb, var(--ink) 14%, var(--border-strong));
     }
 
     .btn--accent:not(:disabled):not([aria-disabled='true']):hover {
@@ -1169,8 +1181,8 @@ h1 {
     }
 
     .btn--danger:not(:disabled):not([aria-disabled='true']):hover {
-        background: rgba(228, 120, 95, 0.14);
-        border-color: rgba(228, 120, 95, 0.7);
+        background: color-mix(in srgb, #e4785f 26%, var(--surface-2));
+        border-color: rgba(228, 120, 95, 0.9);
     }
 }
 
@@ -1203,9 +1215,12 @@ h1 {
     font-weight: 600;
 }
 
+/* Filled like the button beside it, or a solid Cancel would outweigh it. The label
+   is lighter than the danger colour, which is too dark to read on its own tint. */
 .btn--danger {
-    color: #e4785f;
-    border-color: rgba(228, 120, 95, 0.4);
+    background: color-mix(in srgb, #e4785f 16%, var(--surface-2));
+    border-color: rgba(228, 120, 95, 0.7);
+    color: #f3b0a1;
 }
 
 /* Off.
@@ -1228,14 +1243,10 @@ h1 {
    explains why that tab is off. Refusing the action belongs in the handler; this
    rule only draws.
 
-   --surface-2 and not --surface, which is the first thing this rule got wrong:
-   .panel and .modal__panel are both drawn on --surface, so an off button filled
-   with it dissolved into whatever it sat on and left the label floating with no
-   button around it at all. The fill has to differ from every surface a button can
-   sit on — the page (--bg), a panel or dialog (--surface), and a tray — and
-   --surface-2 is the one tier that clears all three. It doubles as the hover fill
-   for an ordinary button, which would be a collision worth avoiding except that an
-   off button has no hover state to collide with.
+   Hollow, because solid is what a working button is. The fill cannot be --surface-2,
+   which is the working fill, nor --surface, which .panel and .modal__panel are drawn
+   on: an off button filled with that dissolved into the panel and left its label
+   floating. --bg is darker than both. On the page itself the border carries it.
 
    Only border-color is set, deliberately. `.form button` declares `border: none`,
    and a shorthand sets border-style too, so a border declared here would appear on
@@ -1244,8 +1255,8 @@ h1 {
    this recolours it; where the context removed it, the fill carries the state. */
 .btn:disabled,
 .btn[aria-disabled='true'] {
-    background: var(--surface-2);
-    border-color: var(--border);
+    background: var(--bg);
+    border-color: var(--border-strong);
     color: var(--muted);
     cursor: not-allowed;
 }
@@ -1543,7 +1554,7 @@ h1 {
 @media (hover: hover) {
     .icon-btn:not(:disabled):not([aria-disabled='true']):hover {
         background: var(--surface-2);
-        border-color: #4b515b;
+        border-color: var(--border-strong);
     }
 }
 
@@ -2090,18 +2101,6 @@ h1 {
     min-width: 0;
 }
 
-/* On the dark hover overlay a plain surface button reads as half-transparent;
-   lift the non-accent ones onto the elevated tone with a clearer border, and
-   make the delete button's outline read solidly. */
-.card__actions .btn:not(.btn--accent) {
-    background: var(--surface-2);
-    border-color: #4b515b;
-}
-
-.card__actions .btn--danger {
-    border-color: rgba(228, 120, 95, 0.7);
-}
-
 /* Make the control under the pointer (or keyboard focus) unmistakable before
    it is clicked. Scoped to the overlay so buttons elsewhere are unaffected.
 
@@ -2238,7 +2237,7 @@ h1 {
     height: 28px;
     border-radius: var(--radius-xs);
     /* Opaque, on the elevated tone with the clearer border — the same treatment
-       .card__actions gives its buttons over the hover overlay, and for the same
+       .btn has everywhere, the hover overlay included, and for the same
        reason: a translucent control over an image of unknown colour reads as
        half-there. It was translucent here at first and the result was a control
        users could neither see nor deliberately avoid, which for a link that
@@ -2247,7 +2246,7 @@ h1 {
        This is also what the token contract requires — legibility must not depend
        on the blur — so there is no blur left to depend on. */
     background: var(--surface-2);
-    border: 1px solid #4b515b;
+    border: 1px solid var(--border-strong);
     box-shadow: var(--elev-1);
     color: var(--ink);
     font-size: 15px;
@@ -2505,9 +2504,9 @@ h1 {
     display: inline-block;
     min-width: 38px;
     padding: 6px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--surface);
+    background: var(--surface-2);
     color: var(--ink);
     text-align: center;
     text-decoration: none;
@@ -2522,8 +2521,8 @@ h1 {
     /* Not the current page: it is rendered as a span rather than a link, so it
        has nowhere to go and must not offer to travel. */
     .pagination__page:not(.pagination__page--current):hover {
-        background: var(--surface-2);
-        border-color: #4b515b;
+        background: var(--surface-3);
+        border-color: color-mix(in srgb, var(--ink) 14%, var(--border-strong));
     }
 }
 
@@ -3208,14 +3207,6 @@ h1 {
     min-width: 104px;
 }
 
-/* A plain button is the colour of the panels it usually sits on, so in a dialog only
-   its outline shows. Over a poster there is no panel, and that same colour read as a
-   filled button beside the accent one. Matched to the backdrop so it is an outline
-   here too. `:where()` leaves the off state out without outranking hover. */
-.viewer__actions .btn:not(.btn--accent):where(:not([aria-disabled='true'])) {
-    background: rgba(0, 0, 0, 0.6);
-}
-
 .viewer__ask {
     color: var(--ink);
     font-weight: 600;
@@ -3223,13 +3214,9 @@ h1 {
     text-align: center;
 }
 
-/* Re-check button sits below the in-sync message in the orphans empty state.
-   Lift it onto the elevated tone with a clear border so it reads as a button and
-   does not blend into the panel. */
+/* Re-check button sits below the in-sync message in the orphans empty state. */
 .panel [data-action="recheck"] {
     margin-top: 14px;
-    background: var(--surface-2);
-    border-color: #4b515b;
 }
 
 /* ==========================================================================
@@ -3441,18 +3428,6 @@ h1 {
 .sheet__title {
     font-weight: 600;
     font-size: 1.1rem;
-}
-
-/* Tray buttons need to read as tappable cards against the sheet surface, which
-   is the same colour as a default button. Lift the plain ones onto an elevated
-   tone with a clearer border; accent/danger keep their own colour. */
-.sheet__body .btn:not(.btn--accent):not(.btn--danger) {
-    background: var(--surface-2);
-    border-color: #474c55;
-}
-
-.sheet__body .btn:not(.btn--accent):not(.btn--danger):not(:disabled):not([aria-disabled='true']):active {
-    background: #3c4048;
 }
 
 .sheet__body .card__actions {

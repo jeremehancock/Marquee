@@ -297,7 +297,7 @@ press **View matching set**.
 | The creator | "Posters by" and the name, still visible with the list scrolled to its end. A missing name is worth blocking a release for |
 | Tap a current or new poster in the list | It opens full screen, and closing it returns to the list with the same ticks. A new one names its creator |
 | Untick one, then apply | The button's number drops by one, and that item is unchanged in Marquee and in Plex |
-| The button beside **Change posters** | **Cancel** before applying, **Stop** while it runs, **Close** afterwards |
+| The button beside **Change posters** | **Cancel** before applying, **Stop** while it runs, **Close** afterwards. Close is amber if nothing failed, and plain while **Retry failed** is offered beside it |
 | Close it afterwards | Back to the gallery, not to the poster you started from. If every poster failed, back to that poster |
 | After it finishes | Every other poster shows in Plex and is locked: refresh the item's metadata in Plex and it stays |
 | **Stop** partway | The current poster finishes and the rest are left alone |
@@ -306,6 +306,15 @@ press **View matching set**.
 | A set with only one poster | Says it is the only poster in the set, as plain text and not as a warning |
 | A poster in a film's own set (its Mediux page shows just that film) | **View matching set** only if the library has a second copy of the film |
 | A TMDB poster | No **View matching set** button |
+
+**Buttons look the same everywhere.** Compare these on a desktop and on a phone:
+
+| Check | Expected |
+| --- | --- |
+| **Close** over a full-screen poster, **Cancel** in **Send to Plex**, and **Download** in a poster's tray on a phone | The same solid grey |
+| **Delete**, in its confirmation and among a poster's actions | Solid dark red with a light red label |
+| Pointer over any of them | Slightly lighter. **Import** in the header looks as it did before |
+| A switched-off button, such as **Change posters** with nothing ticked | A hollow outline with a muted label |
 
 **Every candidate links back to where it came from**, in two places: a corner
 badge on the poster in the results grid, and a line under the full-screen
