@@ -307,6 +307,15 @@ press **View matching set**.
 | A poster in a film's own set (its Mediux page shows just that film) | **View matching set** only if the library has a second copy of the film |
 | A TMDB poster | No **View matching set** button |
 
+**Buttons look the same everywhere.** Compare these on a desktop and on a phone:
+
+| Check | Expected |
+| --- | --- |
+| **Close** over a full-screen poster, **Cancel** in **Send to Plex**, and **Download** in a poster's tray on a phone | The same solid grey |
+| **Delete**, in its confirmation and among a poster's actions | Solid dark red with a light red label |
+| Pointer over any of them | Slightly lighter. **Import** in the header looks as it did before |
+| A switched-off button, such as **Change posters** with nothing ticked | A hollow outline with a muted label |
+
 **Every candidate links back to where it came from**, in two places: a corner
 badge on the poster in the results grid, and a line under the full-screen
 preview. Both open the supplying service's own page for that show, season or
