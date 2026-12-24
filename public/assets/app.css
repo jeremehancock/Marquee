@@ -916,6 +916,29 @@ h1 {
     gap: var(--space-sm) 18px;
 }
 
+/* One per row, for entries that are titles rather than short labels: their
+   lengths vary too much to line up in columns, and the list is read down. */
+.checkbox-list--stacked {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* A long list that starts closed. The browser's own <details>, so the arrow, the
+   keyboard and the announced state all come with it. */
+.disclosure__summary {
+    width: fit-content;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.disclosure__summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.disclosure[open] > .disclosure__summary {
+    margin-bottom: var(--space-sm);
+}
+
 /* A long form reads as several short ones. Each group is a panel, titled, so the
    eye can skip to the question it came for instead of scanning one column of
    fourteen fields.

@@ -185,8 +185,19 @@
                                          hidden.ratingKey, 'wall-show-' ~ loop.index) }}
                     {% endfor %}
                 {% endset %}
+                {# One collection can hide dozens of movies at once, and this list is
+                   above Save. A long one starts closed, unless a refused submission
+                   came back with titles selected: those must not be out of sight. #}
+                {% if hidden_titles|length > 12 %}
+                    {% set hidden_boxes %}
+                        <details class="disclosure"{{ values.wall_show is not empty ? ' open' }}>
+                            <summary class="disclosure__summary">{{ hidden_titles|length }} hidden titles</summary>
+                            <div class="checkbox-list checkbox-list--stacked">{{ hidden_boxes }}</div>
+                        </details>
+                    {% endset %}
+                {% endif %}
                 {{ form.checkbox_group('hidden_from_wall', 'Hidden from the wall', hidden_boxes,
-                                       'Select a title to show it on the wall again.') }}
+                                       'Select a title to show it on the wall again.', true) }}
             {% endif %}
         </section>
 

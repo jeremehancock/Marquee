@@ -97,10 +97,10 @@
    `set`/`endset` block. Twig has no block-passing form of a macro call — the
    `call` tag and `caller()` are Jinja2, not Twig — and capturing is the idiom
    Twig offers in its place. #}
-{% macro checkbox_group(id, legend, boxes, hint = null) %}
+{% macro checkbox_group(id, legend, boxes, hint = null, stacked = false) %}
     <div class="field" role="group" aria-labelledby="{{ id }}-legend">
         <p class="field__label" id="{{ id }}-legend">{{ legend }}</p>
-        <div class="checkbox-list">
+        <div class="checkbox-list{{ stacked ? ' checkbox-list--stacked' }}">
             {{ boxes }}
         </div>
         {% if hint %}<p class="field__hint">{{ hint }}</p>{% endif %}

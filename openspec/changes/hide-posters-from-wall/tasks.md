@@ -28,6 +28,8 @@
 
 - [x] 4.1 Add the Poster Wall section to `settings.html.twig` and handle it in `SettingsController`: submit only the titles to show again, apply them only when the submission is valid, and report a failed write. Functional tests cover each scenario in the settings delta; verify they pass.
 - [x] 4.2 Mention the list in the README's Poster Wall section. Verify by reading it.
+- [x] 4.3 List hidden titles one per row, and start a list of more than 12 collapsed behind its count, open when a refused submission has titles selected. Functional tests cover 12, 13 and a refused submission; check the look in a browser on desktop and phone. Update the README and `docs/testing.md`.
+  - Result, 2026-12-24, headless Chromium with made-up titles: 8 titles stacked and open, 60 collapsed to one line with Save just below, and 60 open, all at 1000px and 390px. Long titles wrap and nothing overflows.
 
 ## 5. Integration checks
 

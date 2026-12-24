@@ -310,7 +310,8 @@ poster. The button becomes **Show on wall**, which puts it back.
   stays hidden after being removed and re-added, and every copy of it is hidden
   together.
 - **Settings** lists everything hidden under **Poster Wall**, where you can put titles
-  back, including ones that have since left your library.
+  back, including ones that have since left your library. A list of more than 12 starts
+  closed; click the count to open it.
 - A wall that is already running can take about five minutes to stop showing a title
   you just hid. Reload the page to see the change straight away.
 

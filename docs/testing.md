@@ -465,7 +465,8 @@ so these need looking at:
 6. **Now Playing.** Play a hidden movie. The wall must carry on with the slideshow. Then
    choose **Show on wall**: within about ten seconds the wall switches to it.
 7. **Settings.** Under **Poster Wall**, select a title and save. It leaves the list, and
-   its poster offers **Hide from wall** again.
+   its poster offers **Hide from wall** again. With more than 12 hidden, the list starts
+   closed behind its count, and opens to one title per row.
 
 ---
 

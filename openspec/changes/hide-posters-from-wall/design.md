@@ -175,6 +175,15 @@ with the rest of the form.
 The form submits only the titles to put back, never the whole list. Otherwise,
 saving a Settings page left open since yesterday would undo anything hidden since.
 
+Titles are stacked one per row. The columns used for library names suit short
+labels; movie titles vary too much in length to line up.
+
+Hiding a collection can add dozens of titles at once, and the save button is below
+this list, so more than 12 start collapsed in a native `<details>`. It needs no
+script, and boxes inside a closed one are still submitted. It opens by itself when
+a refused submission comes back with titles selected. A box with its own scrollbar
+was rejected: on a phone it catches the drag meant for the page.
+
 ## Risks / Trade-offs
 
 - [A wall that is already running can still show a just-hidden title] → The

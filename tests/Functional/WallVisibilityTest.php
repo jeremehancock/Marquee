@@ -565,6 +565,37 @@ final class WallVisibilityTest extends AppTestCase
         self::assertDoesNotMatchRegularExpression('/value="20" checked/', $body);
     }
 
+    /** Twelve is the most that is shown without opening anything. */
+    public function testALongListStartsClosedUnlessItHoldsASelection(): void
+    {
+        $app = $this->app();
+        $hide = function (int $from, int $to): void {
+            (new HiddenTitleStore($this->dataDir, new NullLogger()))->add(array_map(
+                static fn (int $n): HiddenTitle => new HiddenTitle((string) $n, PlexMediaType::Movie, null, 'Movie ' . $n),
+                range($from, $to),
+            ));
+        };
+
+        $hide(101, 112);
+        $body = $this->body($this->app(), '/settings');
+        self::assertStringNotContainsString('<details', $body);
+        self::assertSame(12, substr_count($body, 'name="wall_show[]"'));
+
+        $hide(113, 113);
+        $app = $this->app();
+        $body = $this->body($app, '/settings');
+        self::assertStringContainsString('<details class="disclosure">', $body);
+        self::assertStringContainsString('13 hidden titles</summary>', $body);
+        self::assertSame(13, substr_count($body, 'name="wall_show[]"'));
+
+        $refused = (string) $this->postForm(
+            $app,
+            '/settings',
+            $this->settings(['site_title' => '', 'wall_show' => ['105']]),
+        )->getBody();
+        self::assertStringContainsString('<details class="disclosure" open>', $refused);
+    }
+
     public function testSettingsReportsAFailedWrite(): void
     {
         $app = $this->app();
