@@ -466,7 +466,8 @@ so these need looking at:
    choose **Show on wall**: within about ten seconds the wall switches to it.
 7. **Settings.** Under **Poster Wall**, select a title and save. It leaves the list, and
    its poster offers **Hide from wall** again. With more than 12 hidden, the list starts
-   closed behind its count, and opens to one title per row.
+   closed behind its count, and opens to one title per row. **Select all** ticks them all
+   and becomes **Unselect all**. Check it in the gallery's settings tray too.
 
 ---
 

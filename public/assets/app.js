@@ -214,3 +214,41 @@
         pointerDevice.addListener(hide); // Safari < 14
     }
 })();
+
+// "Select all" over a list of checkboxes. The button says what pressing it will
+// do: it selects everything until everything is selected, and then clears it.
+// Listened for on the document because the settings form is also injected into the
+// gallery's tray, long after this has run.
+(function () {
+    'use strict';
+
+    function boxesFor(button) {
+        return Array.prototype.slice.call(
+            button.closest('.checkbox-list').querySelectorAll('input[type="checkbox"]')
+        );
+    }
+
+    function allChecked(boxes) {
+        return boxes.every(function (box) { return box.checked; });
+    }
+
+    function label(button) {
+        button.textContent = allChecked(boxesFor(button)) ? 'Unselect all' : 'Select all';
+    }
+
+    document.addEventListener('click', function (e) {
+        var button = e.target.closest('[data-select-all]');
+        if (!button) { return; }
+        var boxes = boxesFor(button);
+        var select = !allChecked(boxes);
+        boxes.forEach(function (box) { box.checked = select; });
+        label(button);
+    });
+
+    // A box ticked by hand can complete the selection, or break it.
+    document.addEventListener('change', function (e) {
+        var list = e.target.closest('.checkbox-list');
+        var button = list && list.querySelector('[data-select-all]');
+        if (button) { label(button); }
+    });
+})();

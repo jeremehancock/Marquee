@@ -519,6 +519,8 @@ final class WallVisibilityTest extends AppTestCase
         $body = $this->body($this->app(), '/settings');
 
         self::assertStringContainsString('Nothing is hidden from the Poster Wall.', $body);
+        self::assertStringContainsString('<strong>Hide from wall</strong>', $body);
+        self::assertStringContainsString('<strong>Hide all from wall</strong>', $body);
         self::assertStringNotContainsString('wall_show[]', $body);
     }
 
@@ -563,6 +565,31 @@ final class WallVisibilityTest extends AppTestCase
         self::assertSame(['12', '20'], $this->hidden());
         self::assertMatchesRegularExpression('/value="12" checked/', $body);
         self::assertDoesNotMatchRegularExpression('/value="20" checked/', $body);
+    }
+
+    public function testSelectAllIsOfferedForMoreThanOneTitle(): void
+    {
+        $app = $this->app();
+        $label = function (string $body): ?string {
+            return preg_match('#<button type="button"[^>]*data-select-all>([^<]+)</button>#', $body, $m) === 1 ? $m[1] : null;
+        };
+
+        $this->press($app, 'movies', 'Solaris.png', 'hide');
+        self::assertNull($label($this->body($app, '/settings')));
+
+        $this->press($app, 'tv-shows', 'Severance.png', 'hide');
+        self::assertSame('Select all', $label($this->body($app, '/settings')));
+
+        $refused = fn (string ...$keys): string => (string) $this->postForm(
+            $app,
+            '/settings',
+            $this->settings(['site_title' => '', 'wall_show' => array_values($keys)]),
+        )->getBody();
+        self::assertSame('Select all', $label($refused('12')));
+        self::assertSame('Unselect all', $label($refused('12', '20')));
+
+        $this->postForm($app, '/settings', $this->settings(['wall_show' => ['12', '20']]));
+        self::assertSame([], $this->hidden());
     }
 
     /** Twelve is the most that is shown without opening anything. */

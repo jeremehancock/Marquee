@@ -184,6 +184,11 @@ script, and boxes inside a closed one are still submitted. It opens by itself wh
 a refused submission comes back with titles selected. A box with its own scrollbar
 was rejected: on a phone it catches the drag meant for the page.
 
+"Select all" is one button that becomes "Unselect all", inside the collapsed part
+so it is only pressed with the list in view. It ticks boxes and nothing else, so
+Save stays the one thing that changes the wall. The script listens on the document,
+because the form is also loaded into the gallery's settings tray.
+
 ## Risks / Trade-offs
 
 - [A wall that is already running can still show a just-hidden title] → The

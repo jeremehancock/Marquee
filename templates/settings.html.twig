@@ -175,9 +175,19 @@
             {% if hidden_titles is empty %}
                 <p class="field__hint">Nothing is hidden from the Poster Wall. To hide a
                    movie or TV show, choose <strong>Hide from wall</strong> on its poster
-                   in the gallery.</p>
+                   in the gallery. To hide every movie in a collection at once, choose
+                   <strong>Hide all from wall</strong> on the collection's poster.</p>
             {% else %}
                 {% set hidden_boxes %}
+                    {# Only ticks or clears the boxes; Save is still what applies it. The
+                       label is worked out here too, for a refused submission that comes
+                       back with everything selected. app.js keeps it current. #}
+                    {% if hidden_titles|length > 1 %}
+                        {% set unselected = hidden_titles|filter(hidden => hidden.ratingKey not in values.wall_show) %}
+                        <button type="button" class="btn btn--small checkbox-list__all" data-select-all>
+                            {{- unselected is empty ? 'Unselect all' : 'Select all' -}}
+                        </button>
+                    {% endif %}
                     {% for hidden in hidden_titles %}
                         {{ form.checkbox('wall_show[]',
                                          hidden.title ~ ' · ' ~ (hidden.type.value == 'movie' ? 'Movie' : 'TV show'),

@@ -30,6 +30,9 @@
 - [x] 4.2 Mention the list in the README's Poster Wall section. Verify by reading it.
 - [x] 4.3 List hidden titles one per row, and start a list of more than 12 collapsed behind its count, open when a refused submission has titles selected. Functional tests cover 12, 13 and a refused submission; check the look in a browser on desktop and phone. Update the README and `docs/testing.md`.
   - Result, 2026-12-24, headless Chromium with made-up titles: 8 titles stacked and open, 60 collapsed to one line with Save just below, and 60 open, all at 1000px and 390px. Long titles wrap and nothing overflows.
+- [x] 4.4 Add a "Select all" button that becomes "Unselect all" to the hidden list when it holds more than one title, worked from `app.js` with a listener on the document so it also works in the settings tray. Functional tests cover when it is offered and its label after a refused submission; check in a browser that it ticks, clears, follows boxes ticked by hand, and submits every title. Update the README and `docs/testing.md`.
+  - Result, 2026-12-24, headless Chromium with 60 made-up titles: one press ticked and would submit all 60, unticking one by hand brought back Select all, ticking it again gave Unselect all, and a second press cleared them. No other checkbox on the form moved, and it still worked after the form was replaced in the page, as the tray does. Not checked in the real tray.
+- [x] 4.5 Say in the empty message that a collection's poster can hide all of its movies at once. A functional test covers it; verify it passes.
 
 ## 5. Integration checks
 

@@ -922,6 +922,17 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
 }
 
+.checkbox-list__all {
+    justify-self: start;
+}
+
+/* It is worked by app.js, so without scripts it would do nothing. */
+@media (scripting: none) {
+    .checkbox-list__all {
+        display: none;
+    }
+}
+
 /* A long list that starts closed. The browser's own <details>, so the arrow, the
    keyboard and the announced state all come with it. */
 .disclosure__summary {
