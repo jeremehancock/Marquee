@@ -82,7 +82,8 @@ built spec-first with [OpenSpec](https://github.com/Fission-AI/OpenSpec).
   restart.
 - **Poster Wall:** a full-screen slideshow of your library for a spare monitor,
   TV or dashboard. It becomes a "now playing" board when someone is watching.
-  [More about this](#poster-wall).
+  Hide any movie or show you don't want on it, or a whole collection's movies at
+  once. [More about this](#poster-wall).
 - **Fast on desktop and phone:** search as you type, and swipe between categories
   on a phone. Every dialog works from the keyboard, and closing one puts you back
   where you were. If your system asks for reduced motion, movement is dropped and
@@ -156,7 +157,7 @@ Back up the `/config` volume. It holds everything Marquee keeps:
 | Folder | Contents |
 | --- | --- |
 | `/config/posters` | The poster images, grouped by category |
-| `/config/data` | Your settings, Plex connection, SQLite database and logs |
+| `/config/data` | Your settings, Plex connection, titles hidden from the Poster Wall, SQLite database and logs |
 | `/config/sessions` | Your signed-in sessions, so updating doesn't sign you out |
 
 Your Plex token is in there too, so treat the backups as you would the token
@@ -294,6 +295,22 @@ Streaming* banner, the media details and the Plex user.
 - It needs no sign-in, so you can point a monitor or TV straight at `/wall`, or
   embed it in a dashboard. The banner stays readable down to a small tile. See
   [Security considerations](#security-considerations) for what that exposes.
+
+#### Keeping something off the wall
+
+- **One movie or show:** choose **Hide from wall** on its poster.
+- **A whole collection:** choose **Hide all from wall** on the collection's poster.
+  Movies added to the collection later aren't hidden until you choose it again.
+- **Putting titles back:** choose **Show on wall** on the poster, or select titles under
+  **Poster Wall** in **Settings** and save.
+
+Hidden titles are left out of the slideshow and *Currently Streaming*. Nothing else
+changes: they are still imported, searched and edited as usual. They stay hidden if they
+are renamed, and also if they are removed and re-added, as long as Plex has matched them
+to TMDB.
+
+A wall that is already running can take about five minutes to catch up. Reload it to see
+the change straight away.
 
 ### Locking posters in Plex
 
@@ -625,6 +642,10 @@ it and Marquee locked it there. Anything that only existed in Marquee (art you
 uploaded but never sent) is gone. Your settings and Plex connection are untouched.
 Auto-import forgets when it last ran, so it runs one extra time.
 
+**Titles hidden from the Poster Wall stay hidden,** whether you delete both or only the
+database. They are kept separately, in `data/wall-hidden.json`. Delete that file as well
+if you want everything back on the wall.
+
 </details>
 
 ### Orphans and deleting
@@ -832,8 +853,9 @@ as you would the Plex account itself.
 - **Use HTTPS** (behind a reverse proxy) if you do expose it.
 - **Decide whether `/wall` should be reachable.** The Poster Wall needs no sign-in, by
   design. Anyone who can reach it sees your Movie and TV Show posters and what is
-  playing now. Season and Collection art is not served there, and nothing on the wall can
-  change anything. If that is more than you want, do not expose `/wall`.
+  playing now. Season and Collection art is not served there, nor is the poster of a title
+  you have hidden from the wall, and nothing on the wall can change anything. If that is
+  more than you want, do not expose `/wall`.
 - **Back up `/config` regularly,** and treat the backups as you would your Plex token,
   which is in there. An import can rebuild everything Plex already has, but not art you
   uploaded and never sent there.

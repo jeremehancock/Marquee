@@ -51,19 +51,20 @@ final class PosterImageController
      * The wall lists these addresses publicly already and displays the art on a
      * screen anyone in the room can see, so serving the bytes discloses nothing
      * the wall does not. What it must not do is widen past that: a category the
-     * wall never shows is refused here even though the file exists and the
-     * gallery would serve it.
+     * wall never shows, or a title hidden from it, is refused here even though the
+     * file exists and the gallery would serve it.
      *
      * @param array<string, string> $args
      */
     public function wall(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface
     {
         $category = PosterCategory::fromSlug($args['category'] ?? '');
-        if ($category === null || !$this->wall->shows($category)) {
+        $filename = $args['filename'] ?? '';
+        if ($category === null || !$this->wall->showsPoster($category, $filename)) {
             throw new HttpNotFoundException($request);
         }
 
-        return $this->serve($request, $response, $category, $args['filename'] ?? '');
+        return $this->serve($request, $response, $category, $filename);
     }
 
     private function serve(

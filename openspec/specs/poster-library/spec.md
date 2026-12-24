@@ -354,8 +354,8 @@ two competing parentheticals.
 #### Scenario: Tapping a poster opens the action sheet
 - **WHEN** a user taps a poster on a touch device
 - **THEN** a sheet opens listing that poster's actions (change, send/fetch to
-  Plex when linked, download, related posters, full screen, delete when
-  unlinked) with its title
+  Plex when linked, download, related posters, full screen, hide from or show on
+  the wall when offered, delete when unlinked) with its title
 
 #### Scenario: Sheet heading matches the caption
 - **WHEN** the action sheet opens for a Plex-imported poster whose caption shows
@@ -1528,7 +1528,8 @@ them would leave the viewer with nothing stationary to read the gesture against.
 
 ### Requirement: Poster action controls carry icons
 Every control in a poster's action set — Change poster, Send to Plex, Fetch from
-Plex, Download, Related posters, Full screen, and Delete — SHALL present an icon
+Plex, Download, Related posters, Full screen, Hide from wall and Show on wall
+(with their collection forms), and Delete — SHALL present an icon
 beside its label, so an action can be found by shape without reading the stack.
 The icon SHALL lead the control and the controls SHALL be aligned so their icons
 form a single column, since a glyph at a different horizontal position on every
@@ -1554,6 +1555,9 @@ move the same image opposite ways and are each irreversible.
 Related posters SHALL carry a glyph of its own, distinct from the glyph used for
 the Collections category, because the action gathers posters that share a title
 and a Plex collection is a different thing that happens to be adjacent in meaning.
+
+Hiding from and showing on the wall SHALL carry different glyphs, so the state can
+be told apart by shape. Neither SHALL reuse the Full screen glyph.
 
 The action sheet shown on touch devices SHALL present the same icons as the
 pointer-device overlay, since it renders the poster's own action controls.
@@ -1581,6 +1585,10 @@ pointer-device overlay, since it renders the poster's own action controls.
 - **WHEN** the Related posters control and the Collections category are compared
 - **THEN** they display different glyphs
 
+#### Scenario: Hide and show have different glyphs
+- **WHEN** the action on a hidden title and on one that is not hidden are compared
+- **THEN** they display different glyphs
+
 #### Scenario: The touch action sheet shows the same icons
 - **WHEN** a user taps a poster on a touch device and the action sheet opens
 - **THEN** each action in the sheet displays the same icon it has in the
@@ -1599,11 +1607,9 @@ A poster card SHALL be tall enough to show its complete action stack without
 clipping or scrolling, at every viewport width at which the gallery is shown on a
 pointer device. Because a card's height is a fixed ratio of the grid's column
 width, the grid's minimum column width SHALL be large enough that the tallest
-possible stack (the six actions shown for a poster linked to Plex) fits within
-the resulting card. The minimum column width was set when that stack held seven
-actions, Delete among them, and it is kept: a linked poster no longer offers
-Delete, so its stack now fits with room to spare, and narrowing the grid to
-match is a separate decision.
+possible stack (the seven actions shown for a movie, TV show or collection linked
+to Plex, wall visibility among them) fits within the resulting card. The minimum
+column width was set for a stack of seven and is unchanged.
 
 This makes precise the sizing already required by "Poster presentation", which
 states that posters are sized large enough for the overlay action stack to fit.
@@ -1613,7 +1619,7 @@ where a linked poster's stack was clipped and the overlay scrolled.
 #### Scenario: A linked poster's full stack fits at the narrowest column
 - **WHEN** the gallery is viewed on a pointer device at the viewport width that
   produces the narrowest grid columns
-- **AND** a poster linked to Plex is hovered, showing all six actions
+- **AND** a poster linked to Plex is hovered, showing all seven actions
 - **THEN** every action is visible within the card without the overlay scrolling
 
 #### Scenario: An unlinked poster is unaffected
@@ -2336,9 +2342,8 @@ is released to when the sheet closes SHALL be the top of the new view, not the
 offset the reader held in the view they left.
 
 The action SHALL NOT add a control to the stack beyond the one it replaced. It
-takes the place of Copy URL, leaving six controls for a poster linked to Plex
-(which does not offer Delete) and five otherwise, so the sizing fixed by "Poster
-cards fit their full action stack" is unchanged.
+takes the place of Copy URL, so it leaves the number of controls as it was, and the sizing fixed by "Poster
+cards fit their full action stack" is unaffected by it.
 
 #### Scenario: Related posters from a TV season
 - **WHEN** a user activates Related posters on the poster for "Breaking Bad -
@@ -2432,7 +2437,7 @@ cards fit their full action stack" is unchanged.
 
 #### Scenario: The stack does not grow
 - **WHEN** a poster linked to Plex is hovered on a pointer device
-- **THEN** six action controls are shown, Related posters among them
+- **THEN** Related posters is one control among those shown
 - **AND** the grid's column width is unchanged from before this action existed
 
 #### Scenario: Both surfaces show the same control
@@ -2801,6 +2806,10 @@ holds, and SHALL NOT grow with how many facts are shown, how many filters are
 applied, how the listing is ordered, or how many surfaces consume them. Adding a
 fact to a poster card SHALL cost no read at all.
 
+The Collections view SHALL count as holding Movies as well for this purpose,
+because whether a collection offers to hide or show its movies depends on them. It
+therefore reads two categories.
+
 This governs the reads that **scan** a category. Naming a set is a separate
 question answered by a single lookup keyed on the set, once per render rather
 than once per category, and is not one of these reads.
@@ -2847,3 +2856,85 @@ a disconnection; the actions it enables do not.
 - **WHEN** the same poster's Plex record holds a title, a year, a set, and an
   "added at" timestamp
 - **THEN** each is used in place of the fallback it replaces
+
+#### Scenario: The Collections view also reads Movies
+- **WHEN** the Collections view is rendered
+- **THEN** it scans the recorded facts once for Collections and once for Movies,
+  however many collections it shows
+
+#### Scenario: Wall visibility adds no scans to other views
+- **WHEN** the All, Movies, TV Shows or TV Seasons view is rendered while titles
+  are hidden from the wall
+- **THEN** it scans the recorded facts no more than it does when none are hidden
+
+### Requirement: Hide from wall action
+A Movie or TV Show poster linked to a Plex item SHALL offer **Hide from wall**, or
+**Show on wall** when its title is hidden. It SHALL be offered whether or not Plex
+can be reached, and SHALL act without a confirmation because it is reversible. A
+TV Season poster, and a poster with no Plex mapping, SHALL NOT offer it.
+
+#### Scenario: Hiding from the gallery
+- **WHEN** a user activates Hide from wall on a movie's poster
+- **THEN** the title is hidden from the wall, a short confirmation is shown, and
+  the action reads Show on wall
+
+#### Scenario: Showing again from the gallery
+- **WHEN** a user activates Show on wall
+- **THEN** the title can appear on the wall again and the action reads Hide from
+  wall
+
+#### Scenario: Not offered where it means nothing
+- **WHEN** the gallery renders a TV Season poster or an unlinked poster
+- **THEN** neither offers the action, and a request naming one is refused
+
+#### Scenario: Plex is unavailable
+- **WHEN** Plex cannot be reached
+- **THEN** the action is still offered on a linked movie or show, and works
+
+### Requirement: Hide a collection's movies from the wall
+A Collection poster SHALL offer **Hide all from wall** when Marquee has recorded
+movies in that collection, and **Show all on wall** when every one of them is
+hidden. It SHALL hide or show each movie individually. It SHALL NOT affect movies
+that join the collection later.
+
+#### Scenario: Hiding a collection's movies
+- **WHEN** a user activates Hide all from wall on a collection's poster
+- **THEN** every movie recorded in that collection is hidden, and the message says
+  how many the collection has
+
+#### Scenario: One movie put back
+- **WHEN** a collection's movies are hidden and the user activates Show on wall on
+  one of them
+- **THEN** only that movie returns to the wall
+- **AND** the collection offers Hide all from wall the next time it is rendered
+
+#### Scenario: A movie joins later
+- **WHEN** a movie is added to the collection after its movies were hidden
+- **THEN** that movie is not hidden
+
+#### Scenario: No recorded movies
+- **WHEN** a collection has no movies recorded, such as one in a TV library
+- **THEN** its poster does not offer the action
+
+### Requirement: Changing wall visibility keeps the user's place
+Hiding or showing SHALL update the action on the poster acted on without redrawing
+the grid, moving the page, or taking keyboard focus away from the control. The
+request SHALL state the wanted result rather than reverse the current one.
+
+#### Scenario: Deep in a scrolled list
+- **WHEN** a user on a phone has scrolled through several batches and hides a
+  poster
+- **THEN** the same posters stay loaded and the page does not move
+
+#### Scenario: Keyboard focus
+- **WHEN** a keyboard user activates the action on a pointer device
+- **THEN** focus stays on it and its new label is available to assistive technology
+
+#### Scenario: Out-of-date page
+- **WHEN** a page still offers Hide from wall for a title already hidden elsewhere,
+  and the user activates it
+- **THEN** the title stays hidden
+
+#### Scenario: Change fails
+- **WHEN** the change could not be stored
+- **THEN** the action's label does not change and the user is told

@@ -234,6 +234,19 @@ final class PlexItemRepositoryTest extends TestCase
         self::assertSame('Solaris', $repo->factsForCategory('movies')['Solaris.jpg']->title);
     }
 
+    public function testFactsCarryBothOfTheItemsIdentities(): void
+    {
+        $repo = $this->repository();
+        $repo->upsert(new PlexItemRecord('10', 'movie', 'movies', 'Movies', 'Solaris', 'Solaris.jpg', 1, tmdbId: '593'));
+        $repo->upsert(new PlexItemRecord('11', 'movie', 'movies', 'Movies', 'Home video', 'Home.jpg', 1));
+
+        $facts = $repo->factsForCategory('movies');
+        self::assertSame('10', $facts['Solaris.jpg']->ratingKey);
+        self::assertSame('593', $facts['Solaris.jpg']->tmdbId);
+        self::assertSame('11', $facts['Home.jpg']->ratingKey);
+        self::assertNull($facts['Home.jpg']->tmdbId);
+    }
+
     public function testFactsIgnoreOtherCategories(): void
     {
         $repo = $this->repository();

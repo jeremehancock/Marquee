@@ -45,6 +45,15 @@ final class SettingsForm
     public const FIELD_EXCLUDED = 'excluded';
     public const FIELD_CLEAR_UNREPORTED = 'clear_unreported';
 
+    /**
+     * Hidden titles to show on the Poster Wall again, as rating keys. Not a
+     * setting: it is carried here so a refused submission keeps the selection,
+     * and the controller applies it. Only the titles to put back are submitted,
+     * never the whole list, so saving a page opened yesterday cannot undo
+     * something hidden since.
+     */
+    public const FIELD_WALL_SHOW = 'wall_show';
+
     public const FIELD_AUTO_IMPORT = 'auto_import';
     public const FIELD_AUTO_IMPORT_INTERVAL = 'auto_import_interval';
     public const FIELD_AUTO_IMPORT_MOVIES = 'auto_import_movies';
@@ -134,6 +143,7 @@ final class SettingsForm
             self::FIELD_AUTO_IMPORT_SEASONS => $this->store->bool(SettingKey::AutoImportSeasons),
             self::FIELD_AUTO_IMPORT_COLLECTIONS => $this->store->bool(SettingKey::AutoImportCollections),
             self::FIELD_AUTO_IMPORT_LOCK => $this->store->bool(SettingKey::AutoImportLock),
+            self::FIELD_WALL_SHOW => [],
         ];
     }
 
@@ -219,6 +229,7 @@ final class SettingsForm
             self::FIELD_AUTO_IMPORT_SEASONS => self::checked($body, self::FIELD_AUTO_IMPORT_SEASONS),
             self::FIELD_AUTO_IMPORT_COLLECTIONS => self::checked($body, self::FIELD_AUTO_IMPORT_COLLECTIONS),
             self::FIELD_AUTO_IMPORT_LOCK => self::checked($body, self::FIELD_AUTO_IMPORT_LOCK),
+            self::FIELD_WALL_SHOW => self::strings($body, self::FIELD_WALL_SHOW),
         ];
 
         if ($errors !== [] || $sort === null || $interval === null

@@ -225,6 +225,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0 24px;
+    text-align: center;
     color: #8a8f99;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 1.1rem;

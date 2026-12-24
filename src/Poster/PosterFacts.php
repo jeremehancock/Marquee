@@ -7,9 +7,10 @@ namespace App\Poster;
 /**
  * What import recorded about the Plex item behind one poster.
  *
- * These six facts were read one column at a time — a query per column per
+ * The first six facts were read one column at a time: a query per column per
  * category, five of them on every render and a sixth under the date sort. They
- * are one row, so they are read as one row.
+ * are one row, so they are read as one row. The item's two identities joined them
+ * later, at no further read.
  *
  * **Absence is carried here rather than by a missing key.** Each of the reads
  * this replaces omitted rows on purpose, and callers leaned on that: an empty
@@ -56,6 +57,10 @@ final class PosterFacts
         public readonly array $setKeys = [],
         /** The Plex "added at" timestamp. Null where none was recorded. */
         public readonly ?int $addedAt = null,
+        /** The Plex rating key. Empty where the poster has no mapping. */
+        public readonly string $ratingKey = '',
+        /** The TMDB id Plex reported. Null where none was recorded. */
+        public readonly ?string $tmdbId = null,
     ) {
     }
 
@@ -76,6 +81,8 @@ final class PosterFacts
         string $parentTitle,
         array $setKeys,
         int $addedAt,
+        string $ratingKey = '',
+        ?string $tmdbId = null,
     ): self {
         return new self(
             mapped: true,
@@ -89,6 +96,8 @@ final class PosterFacts
             // Zero means "Plex told us nothing", not "the epoch". The date sort
             // falls back to the file's own modification time for these.
             addedAt: $addedAt > 0 ? $addedAt : null,
+            ratingKey: $ratingKey,
+            tmdbId: $tmdbId,
         );
     }
 }

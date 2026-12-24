@@ -1096,9 +1096,9 @@ final class GalleryTest extends AppTestCase
         $actions = $this->cardActions((string) $this->get($app, '/library/movies')->getBody());
 
         self::assertSame(
-            6,
+            7,
             preg_match_all('/<span class="card__action-ico" aria-hidden="true">/', $actions),
-            'A poster linked to Plex shows six actions, within the seven the grid is sized for.',
+            'A poster linked to Plex shows seven actions, which is what the grid is sized for.',
         );
         self::assertStringContainsString('<span class="card__action-label">Related posters</span>', $actions);
         self::assertSame(
@@ -1205,7 +1205,7 @@ final class GalleryTest extends AppTestCase
     /** The action control block of the first card. */
     private function cardActions(string $body): string
     {
-        $matched = preg_match('#<div class="card__actions">.*?\n {20}</div>#s', $body, $m);
+        $matched = preg_match('#<div class="card__actions">.*?</figure>#s', $body, $m);
         self::assertSame(1, $matched, 'The card must render its action controls.');
 
         return $m[0];

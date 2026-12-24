@@ -445,6 +445,32 @@ Order matters here — start with the platform check.
 
 ---
 
+## Hiding a title from the Poster Wall
+
+`composer test` covers what is stored and what the wall leaves out. It has no browser,
+so these need looking at:
+
+1. **It fits.** On a desktop, make the window about 920px wide, which gives the
+   narrowest columns. Hover a collection's poster. All seven actions must show without
+   the card scrolling, with **Hide all from wall** on one line.
+2. **The page stays put.** On a phone, scroll through several batches in **Movies**,
+   tap a poster and choose **Hide from wall**. The tray closes, a message appears, and
+   the same posters are still where they were. Tap the same poster again: it now offers
+   **Show on wall**.
+3. **The keyboard keeps its place.** On a desktop, Tab to **Hide from wall** and press
+   Enter. The label changes and focus is still on that button.
+4. **Other cards follow.** In **All**, choose **Hide all from wall** on a collection.
+   The posters of its movies that are on screen change to **Show on wall** too.
+5. **The slideshow.** Open `/wall` afresh. The hidden titles never appear.
+6. **Now Playing.** Play a hidden movie. The wall must carry on with the slideshow. Then
+   choose **Show on wall**: within about ten seconds the wall switches to it.
+7. **Settings.** Under **Poster Wall**, select a title and save. It leaves the list, and
+   its poster offers **Hide from wall** again. With more than 12 hidden, the list starts
+   closed behind its count, and opens to one title per row. **Select all** ticks them all
+   and becomes **Unselect all**. Check it in the gallery's settings tray too.
+
+---
+
 ## Orphan detection (real-world test)
 
 An **orphan** is a poster that Marquee imported from Plex whose Plex item no
@@ -635,7 +661,8 @@ gallery controller rather than a copy of what it does, and reads only.
 
 A view should cost **one read per category it holds** — four for All, one for a
 single category — whatever the sort order and whether or not a query or a set is
-active. A set view adds one more: the keyed lookup that gives the set its name.
+active. Collections is the exception and costs two, because whether a collection
+offers to hide or show its movies on the Poster Wall depends on them. A set view adds one more: the keyed lookup that gives the set its name.
 Anything above that is the number to chase, not the milliseconds: wall time
 varies by ~10% between runs on the same machine, so only differences larger than
 that mean anything.

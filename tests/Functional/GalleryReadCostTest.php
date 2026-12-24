@@ -7,6 +7,9 @@ namespace App\Tests\Functional;
 use App\Database\Database;
 use App\Database\PlexItemRecord;
 use App\Database\PlexItemRepository;
+use App\Plex\PlexMediaType;
+use App\Poster\Wall\HiddenTitle;
+use App\Poster\Wall\WallVisibility;
 use App\Tests\AppTestCase;
 use App\Tests\Support\CountingStatement;
 use App\Tests\Support\MakesImages;
@@ -133,6 +136,41 @@ final class GalleryReadCostTest extends AppTestCase
         $one = $this->readsFor($app, '/library/movies');
 
         self::assertSame(3, $all - $one, 'All holds four categories; Movies holds one');
+    }
+
+    /**
+     * Whether a collection offers to hide or show its movies depends on them, so
+     * this one view reads a second category.
+     */
+    public function testTheCollectionsViewAlsoReadsMovies(): void
+    {
+        $app = $this->app();
+
+        self::assertSame(
+            $this->readsFor($app, '/library/movies') + 1,
+            $this->readsFor($app, '/library/collections'),
+        );
+    }
+
+    public function testHiddenTitlesAddNoReads(): void
+    {
+        $app = $this->app();
+        $views = ['all', 'movies', 'tv-shows', 'tv-seasons', 'collections'];
+        $reads = fn (): array => array_map(fn (string $v): int => $this->readsFor($app, '/library/' . $v), $views);
+        $before = $reads();
+
+        $container = $app->getContainer();
+        self::assertNotNull($container);
+        /** @var WallVisibility $visibility */
+        $visibility = $container->get(WallVisibility::class);
+        $title = new HiddenTitle('10', PlexMediaType::Movie, null, 'Godzilla');
+        $visibility->hide([$title]);
+        try {
+            self::assertSame($before, $reads());
+        } finally {
+            // The data directory is shared between tests.
+            $visibility->show([$title]);
+        }
     }
 
     public function testFilteringAddsNoReads(): void

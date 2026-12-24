@@ -12,6 +12,17 @@
     <span class="card__action-label">{{ label }}</span>
 {% endmacro %}
 
+{# The icon and label of the wall action, by what pressing it would do. The one
+   place the four wordings are written: the card draws one of them, and
+   gallery.html.twig holds all four for the script to swap in after a press. #}
+{% macro wall_body(hidden, collection) %}
+    {%- if hidden -%}
+        {{ _self.action_body('wall-show', collection ? 'Show all on wall' : 'Show on wall') }}
+    {%- else -%}
+        {{ _self.action_body('wall-hide', collection ? 'Hide all from wall' : 'Hide from wall') }}
+    {%- endif -%}
+{% endmacro %}
+
 {% if set_key is defined and set_key is not empty %}
     {# A set: the posters recorded as belonging to one Plex item — a show with its
        seasons, a collection with its films. Named where it can be; the item that
@@ -270,6 +281,31 @@
                            data-related-set="{{ related_set }}"
                            data-related-from="{{ related_from }}">{{ _self.action_body('related', 'Related posters') }}</a>
                         <button type="button" class="btn btn--small" data-action="view" data-url="{{ poster.url }}">{{ _self.action_body('fullscreen', 'Full screen') }}</button>
+                        {# Hide from, or show on, the Poster Wall. Not gated on is_linked:
+                           nothing about it talks to Plex, so it works while Plex is down.
+
+                           One button whose contents change, not a pair with one hidden:
+                           hiding the button just pressed would drop a keyboard user's focus.
+                           It posts the state it wants, never "toggle", so a label that is out
+                           of date still does what it says.
+
+                           data-refresh="wall" changes the button in place. The other data-wall
+                           attributes say which title this is, so the script can also find the
+                           other cards on screen that one press changed. #}
+                        {% set wall_action = wall_actions.for(poster) %}
+                        {% if wall_action %}
+                            <form class="js-mutate" method="post" action="{{ poster_base }}/wall"
+                                  data-refresh="wall"
+                                  data-wall-key="{{ wall_action.ratingKey }}"
+                                  data-wall-title="{{ wall_action.title }}"
+                                  data-wall-sets="{{ wall_action.sets|join(',') }}"
+                                  data-wall-collection="{{ wall_action.collection ? '1' : '' }}">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="filename" value="{{ poster.filename }}">
+                                <input type="hidden" name="state" value="{{ wall_action.hidden ? 'show' : 'hide' }}">
+                                <button type="submit" class="btn btn--small">{{ _self.wall_body(wall_action.hidden, wall_action.collection) }}</button>
+                            </form>
+                        {% endif %}
                         {# Delete is offered only on a poster no mapping records. A
                            linked poster would be downloaded again by the next import,
                            so "permanently" would be false; one whose Plex item is gone

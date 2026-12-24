@@ -10,7 +10,7 @@
                             sort-title, sort-date, sort-release, sort-direction
      header nav + tray      wall, import, orphans, support, logout
      poster actions         change, send, fetch, download, related, fullscreen,
-                            delete
+                            wall-hide, wall-show, delete
 
    `fetch` is deliberately an alias of `import` rather than a second drawing of
    the same idea — see the alias table below. #}
@@ -34,6 +34,11 @@
    the Collections category, and as a row rather than a grid so it cannot be read
    as the All tab. It replaced the `copy` glyph in place when Copy URL left the
    action stack; no caller of `copy` remained. #}
+
+{# `wall-hide` and `wall-show` are the same eye, struck through or not, so the two
+   states of one button are told apart by shape. The slash is the one `orphans`
+   uses. Not the `fullscreen` corners: that is about looking at a poster, and this
+   is about whether the wall does. #}
 
 {# The sort control's marks divide the work: `sort-title`, `sort-date` and
    `sort-release` name the field, `sort-direction` states which way it runs. No
@@ -92,6 +97,8 @@
         'download': '<path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M5 20h14"/>',
         'related': '<rect x="9" y="4.5" width="6" height="15" rx="1.5"/><rect x="2.5" y="7" width="4" height="10" rx="1.5"/><rect x="17.5" y="7" width="4" height="10" rx="1.5"/>',
         'fullscreen': '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+        'wall-hide': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/>',
+        'wall-show': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
         'delete': '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/>'
     } %}
     {% set name = aliases[name]|default(name) %}

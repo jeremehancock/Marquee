@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Poster;
 
+use App\Database\Database;
+use App\Database\PlexItemRecord;
+use App\Database\PlexItemRepository;
+use App\Plex\PlexMediaType;
 use App\Poster\FilesystemPosterStorage;
+use App\Poster\Wall\HiddenTitle;
+use App\Poster\Wall\HiddenTitleStore;
 use App\Poster\Wall\PosterWallService;
+use App\Poster\Wall\WallVisibility;
 use App\Tests\Support\MakesImages;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 final class PosterWallServiceTest extends TestCase
 {
@@ -31,7 +39,67 @@ final class PosterWallServiceTest extends TestCase
 
     private function service(): PosterWallService
     {
-        return new PosterWallService(new FilesystemPosterStorage($this->dir, ['jpg', 'jpeg', 'png', 'webp']));
+        return new PosterWallService(
+            new FilesystemPosterStorage($this->dir, ['jpg', 'jpeg', 'png', 'webp']),
+            new WallVisibility(
+                new HiddenTitleStore($this->dir, new NullLogger()),
+                new PlexItemRepository(new Database($this->database())),
+            ),
+        );
+    }
+
+    private function database(): string
+    {
+        return $this->dir . '/marquee.sqlite';
+    }
+
+    private function link(string $key, string $category, string $filename): void
+    {
+        (new PlexItemRepository(new Database($this->database())))->upsert(
+            new PlexItemRecord($key, 'movie', $category, 'Library', $filename, $filename, 1),
+        );
+    }
+
+    private function hide(string $key): void
+    {
+        (new HiddenTitleStore($this->dir, new NullLogger()))->add([
+            new HiddenTitle($key, PlexMediaType::Movie, null, 'Hidden'),
+        ]);
+    }
+
+    public function testAHiddenTitleNeverAppearsAndUnlinkedPostersStillDo(): void
+    {
+        $this->seed();
+        $this->link('10', 'movies', 'Dune.png');
+        $this->hide('10');
+
+        self::assertEqualsCanonicalizing(
+            ['/posters/movies/Solaris.png', '/posters/tv-shows/Severance.png'],
+            $this->paths(100),
+        );
+    }
+
+    /**
+     * Repeated because the batch is random: dropping hidden titles after the cut
+     * would come up short only sometimes.
+     */
+    public function testABatchIsStillFullWithTitlesHidden(): void
+    {
+        $this->seed();
+        $this->link('10', 'movies', 'Dune.png');
+        $this->hide('10');
+
+        for ($i = 0; $i < 25; $i++) {
+            self::assertCount(2, $this->service()->randomPosters(2));
+        }
+    }
+
+    public function testTheDatabaseIsNotReadWhileNothingIsHidden(): void
+    {
+        $this->seed();
+        $this->service()->randomPosters(10);
+
+        self::assertFileDoesNotExist($this->database());
     }
 
     /**

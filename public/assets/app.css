@@ -916,6 +916,40 @@ h1 {
     gap: var(--space-sm) 18px;
 }
 
+/* One per row, for entries that are titles rather than short labels: their
+   lengths vary too much to line up in columns, and the list is read down. */
+.checkbox-list--stacked {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.checkbox-list__all {
+    justify-self: start;
+}
+
+/* It is worked by app.js, so without scripts it would do nothing. */
+@media (scripting: none) {
+    .checkbox-list__all {
+        display: none;
+    }
+}
+
+/* A long list that starts closed. The browser's own <details>, so the arrow, the
+   keyboard and the announced state all come with it. */
+.disclosure__summary {
+    width: fit-content;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.disclosure__summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.disclosure[open] > .disclosure__summary {
+    margin-bottom: var(--space-sm);
+}
+
 /* A long form reads as several short ones. Each group is a panel, titled, so the
    eye can skip to the question it came for instead of scanning one column of
    fourteen fields.
@@ -1662,12 +1696,11 @@ h1 {
 
    The 200px minimum is set by the action stack, not by how posters look. A card
    is `aspect-ratio: 2 / 3`, so its height is 1.5x the column; the tallest stack
-   was seven actions for a poster linked to Plex, needing about 295px, which wants
+   is the seven actions of a poster linked to Plex, needing about 295px, which wants
    a column of at least ~197px. At the old 190px minimum a linked poster's
    actions were clipped and the overlay scrolled, which "Poster presentation" has
-   always forbidden ("large enough for the overlay action stack to fit"). A linked
-   poster no longer offers Delete, so its stack is now six and fits with room to
-   spare; the minimum was kept rather than narrowed to match.
+   always forbidden ("large enough for the overlay action stack to fit"). There is
+   no room for an eighth.
 
    Four columns still fit the 912px content column, so nothing changes at full
    width; five never fit at either value. Retune this with the control height in

@@ -167,6 +167,50 @@
             {% endif %}
         </section>
 
+        {# Only the titles to put back are submitted, never the whole list: a page
+           left open since yesterday must not undo what was hidden since. #}
+        <section class="panel form-section">
+            <h2 class="form-section__title">Poster Wall</h2>
+
+            {% if hidden_titles is empty %}
+                <p class="field__hint">Nothing is hidden from the Poster Wall. To hide a
+                   movie or TV show, choose <strong>Hide from wall</strong> on its poster
+                   in the gallery. To hide every movie in a collection at once, choose
+                   <strong>Hide all from wall</strong> on the collection's poster.</p>
+            {% else %}
+                {% set hidden_boxes %}
+                    {# Only ticks or clears the boxes; Save is still what applies it. The
+                       label is worked out here too, for a refused submission that comes
+                       back with everything selected. app.js keeps it current. #}
+                    {% if hidden_titles|length > 1 %}
+                        {% set unselected = hidden_titles|filter(hidden => hidden.ratingKey not in values.wall_show) %}
+                        <button type="button" class="btn btn--small checkbox-list__all" data-select-all>
+                            {{- unselected is empty ? 'Unselect all' : 'Select all' -}}
+                        </button>
+                    {% endif %}
+                    {% for hidden in hidden_titles %}
+                        {{ form.checkbox('wall_show[]',
+                                         hidden.title ~ ' · ' ~ (hidden.type.value == 'movie' ? 'Movie' : 'TV show'),
+                                         hidden.ratingKey in values.wall_show, null,
+                                         hidden.ratingKey, 'wall-show-' ~ loop.index) }}
+                    {% endfor %}
+                {% endset %}
+                {# One collection can hide dozens of movies at once, and this list is
+                   above Save. A long one starts closed, unless a refused submission
+                   came back with titles selected: those must not be out of sight. #}
+                {% if hidden_titles|length > 12 %}
+                    {% set hidden_boxes %}
+                        <details class="disclosure"{{ values.wall_show is not empty ? ' open' }}>
+                            <summary class="disclosure__summary">{{ hidden_titles|length }} hidden titles</summary>
+                            <div class="checkbox-list checkbox-list--stacked">{{ hidden_boxes }}</div>
+                        </details>
+                    {% endset %}
+                {% endif %}
+                {{ form.checkbox_group('hidden_from_wall', 'Hidden from the wall', hidden_boxes,
+                                       'Select a title to show it on the wall again.', true) }}
+            {% endif %}
+        </section>
+
         <div class="settings__actions">
             <button type="submit" class="btn btn--accent">Save settings</button>
         </div>
