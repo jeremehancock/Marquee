@@ -364,6 +364,12 @@ raise an error, and SHALL NOT leave scheduling disabled. Deleting the database
 remains a safe reset, now costing the cache and one import rather than the cache
 alone.
 
+The titles hidden from the Poster Wall are the third. Which titles a user chose to
+hide cannot be rebuilt from Plex, so the system SHALL keep them outside the
+database, as it does the credentials. Losing them SHALL return the wall to its
+first-run state, in which nothing is hidden, and SHALL cost no poster, setting or
+connection.
+
 #### Scenario: Database removed
 - **WHEN** the SQLite database file is deleted while the container is stopped and
   Marquee is started again
@@ -394,6 +400,15 @@ alone.
 - **WHEN** the SQLite database is deleted and a scheduled run is next due
 - **THEN** that run performs one import rather than reporting an error
 - **AND** scheduling continues normally afterwards
+
+#### Scenario: Deleting the database keeps hidden titles
+- **WHEN** the SQLite database is deleted, Marquee is restarted, and an import is
+  run
+- **THEN** titles hidden from the Poster Wall are still hidden
+
+#### Scenario: Losing the hidden titles shows everything
+- **WHEN** the record of hidden titles is removed
+- **THEN** every movie and TV show can appear on the wall, and no error is shown
 
 ### Requirement: Page header aligns with the content column on desktop
 On a pointer/desktop-width screen the shared layout's page header SHALL place its
