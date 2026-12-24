@@ -296,25 +296,21 @@ Streaming* banner, the media details and the Plex user.
   embed it in a dashboard. The banner stays readable down to a small tile. See
   [Security considerations](#security-considerations) for what that exposes.
 
-**Keeping something off the wall.** Choose **Hide from wall** on a movie or TV show's
-poster. The button becomes **Show on wall**, which puts it back.
+#### Keeping something off the wall
 
-- A hidden title is left out of the slideshow and out of *Currently Streaming*. If it
-  is the only thing playing, the slideshow carries on.
-- Only the wall changes. The title is still imported, auto-imported, searched and
-  edited like any other.
-- **Hide all from wall** on a collection hides each movie Marquee has recorded in it.
-  You can put any of them back one at a time. A movie added to the collection later
-  isn't hidden until you press it again.
-- It stays hidden if the title is renamed. If Plex has matched it to TMDB, it also
-  stays hidden after being removed and re-added, and every copy of it is hidden
-  together.
-- **Settings** lists everything hidden under **Poster Wall**, where you can put titles
-  back, including ones that have since left your library. A list of more than 12 starts
-  closed; click the count to open it. **Select all** ticks every title at once, and
-  nothing changes until you save.
-- A wall that is already running can take about five minutes to stop showing a title
-  you just hid. Reload the page to see the change straight away.
+- **One movie or show:** choose **Hide from wall** on its poster.
+- **A whole collection:** choose **Hide all from wall** on the collection's poster.
+  Movies added to the collection later aren't hidden until you choose it again.
+- **Putting titles back:** choose **Show on wall** on the poster, or select titles under
+  **Poster Wall** in **Settings** and save.
+
+Hidden titles are left out of the slideshow and *Currently Streaming*. Nothing else
+changes: they are still imported, searched and edited as usual. They stay hidden if they
+are renamed, and also if they are removed and re-added, as long as Plex has matched them
+to TMDB.
+
+A wall that is already running can take about five minutes to catch up. Reload it to see
+the change straight away.
 
 ### Locking posters in Plex
 
@@ -858,7 +854,8 @@ as you would the Plex account itself.
 - **Decide whether `/wall` should be reachable.** The Poster Wall needs no sign-in, by
   design. Anyone who can reach it sees your Movie and TV Show posters and what is
   playing now. Season and Collection art is not served there, nor is the poster of a title
-  you have hidden from the wall, and nothing on the wall can change anything. If that is more than you want, do not expose `/wall`.
+  you have hidden from the wall, and nothing on the wall can change anything. If that is
+  more than you want, do not expose `/wall`.
 - **Back up `/config` regularly,** and treat the backups as you would your Plex token,
   which is in there. An import can rebuild everything Plex already has, but not art you
   uploaded and never sent there.
