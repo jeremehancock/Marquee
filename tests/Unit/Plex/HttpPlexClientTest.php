@@ -353,9 +353,9 @@ final class HttpPlexClientTest extends TestCase
     public function testParsesSessionsByType(): void
     {
         $xml = '<MediaContainer>'
-            . '<Video type="movie" title="The Matrix" year="1999" thumb="/t/movie">'
+            . '<Video type="movie" ratingKey="10" title="The Matrix" year="1999" thumb="/t/movie">'
             . '<User title="jereme"/></Video>'
-            . '<Video type="episode" title="Free Churro" grandparentTitle="BoJack Horseman"'
+            . '<Video type="episode" ratingKey="22" grandparentRatingKey="20" title="Free Churro" grandparentTitle="BoJack Horseman"'
             . ' grandparentThumb="/t/show" parentIndex="6" index="6"><User title="kim"/></Video>'
             . '<Video type="clip" live="1" title="SportsCenter" grandparentTitle="ESPN">'
             . '<User title="guest"/></Video>'
@@ -378,6 +378,9 @@ final class HttpPlexClientTest extends TestCase
         self::assertSame('/t/show', $sessions[1]->thumb);
         self::assertSame('S06E06', $sessions[1]->episodeLabel());
         self::assertSame('kim', $sessions[1]->user);
+        self::assertSame('10', $sessions[0]->ratingKey);
+        self::assertSame('20', $sessions[1]->ratingKey, 'an episode stands for its show');
+        self::assertNull($sessions[2]->ratingKey, 'Live TV is not a library title');
 
         self::assertSame(PlexSessionType::LiveTv, $sessions[2]->type);
         self::assertTrue($sessions[2]->live);

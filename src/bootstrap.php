@@ -32,6 +32,7 @@ use App\Poster\FilesystemPosterStorage;
 use App\Poster\PosterStorage;
 use App\Poster\Source\MarqueeApiPosterSource;
 use App\Poster\Source\PosterSource;
+use App\Poster\Wall\HiddenTitleStore;
 use App\Poster\Wall\NowPlayingService;
 use App\Poster\Wall\PosterWallService;
 use App\Poster\Wall\StreamToken;
@@ -100,6 +101,8 @@ function buildContainer(array $overrides = []): Container
         PosterConfig::class => static fn (SettingsStore $settings): PosterConfig => PosterConfig::resolve($settings),
         PlexConnectionStore::class => static fn (AppConfig $app): PlexConnectionStore
             => new PlexConnectionStore($app->dataDir),
+        HiddenTitleStore::class => static fn (AppConfig $app, LoggerInterface $logger): HiddenTitleStore
+            => new HiddenTitleStore($app->dataDir, $logger),
         PlexPinClient::class => static fn (ClientInterface $http, PlexConnectionStore $store): PlexPinClient
             => new PlexPinClient($http, $store, readVersion()),
         PlexConfig::class => static fn (PlexConnectionStore $connection, SettingsStore $settings): PlexConfig

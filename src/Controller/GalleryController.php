@@ -12,6 +12,7 @@ use App\Poster\Poster;
 use App\Poster\PosterCategory;
 use App\Poster\PosterFactsIndex;
 use App\Poster\PosterLibrary;
+use App\Poster\Wall\WallVisibility;
 use App\Support\Flash;
 use App\Support\LastCategory;
 use App\Support\Session\SessionInterface;
@@ -34,6 +35,7 @@ final class GalleryController
         private readonly PlexItemRepository $plexItems,
         private readonly SessionInterface $session,
         private readonly PosterConfig $posterConfig,
+        private readonly WallVisibility $wallVisibility,
     ) {
     }
 
@@ -101,7 +103,17 @@ final class GalleryController
         // was fetched only under that sort when it was a scan of its own; it is a
         // column of a query that now runs regardless, so conditioning it would
         // save nothing and add a branch.
-        $facts = new PosterFactsIndex($this->factsFor($view));
+        $factsByCategory = $this->factsFor($view);
+        $facts = new PosterFactsIndex($factsByCategory);
+
+        // Whether a collection offers to hide or show its movies depends on the
+        // movies, which the All view has already read and the Collections view
+        // has not. Kept out of the index above, which describes the posters in
+        // this view and nothing else.
+        $movies = $factsByCategory[PosterCategory::Movies->value]
+            ?? ($view->category === PosterCategory::Collections
+                ? $this->plexItems->factsForCategory(PosterCategory::Movies->value)
+                : []);
 
         // The title Related posters would have searched had there been no set.
         // It is what a set's broader-search offer is derived from, and it is the
@@ -134,6 +146,7 @@ final class GalleryController
             'flash' => $this->flash->pull(),
             'plex_configured' => $plexConfigured,
             'facts' => $facts,
+            'wall_actions' => $this->wallVisibility->actions($facts, $movies),
             'set_key' => $setKey,
             // Carried on the links this view renders, so a set survives a tab
             // change and a sort press with its origin intact.

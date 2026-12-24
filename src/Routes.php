@@ -18,6 +18,7 @@ use App\Controller\PosterImageController;
 use App\Controller\PosterWallController;
 use App\Controller\SettingsController;
 use App\Controller\VersionController;
+use App\Controller\WallVisibilityController;
 use Slim\App;
 
 /**
@@ -59,6 +60,9 @@ function registerRoutes(App $app): void
     $app->get('/library/{category}/plex-posters', [ChangePosterController::class, 'plexPosters']);
     $app->post('/library/{category}/change/plex-poster', [ChangePosterController::class, 'usePlexPoster']);
     $app->post('/library/{category}/delete', [PosterController::class, 'delete']);
+    // Behind the login, unlike everything under /wall: the wall itself can be
+    // opened by anyone who can reach it, so it must not be able to change this.
+    $app->post('/library/{category}/wall', [WallVisibilityController::class, 'change']);
 
     $app->get('/connect', [PlexConnectionController::class, 'show']);
 

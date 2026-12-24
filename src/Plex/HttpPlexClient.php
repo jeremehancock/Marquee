@@ -371,6 +371,7 @@ final class HttpPlexClient implements PlexClient, PlexPosterWriter
                 live: $live,
                 thumb: $this->attr($node, 'thumb'),
                 year: $this->intAttr($node, 'year'),
+                ratingKey: $this->attr($node, 'ratingKey'),
             ),
             'episode' => new PlexSession(
                 type: PlexSessionType::Episode,
@@ -381,6 +382,7 @@ final class HttpPlexClient implements PlexClient, PlexPosterWriter
                 grandparentTitle: $this->attr($node, 'grandparentTitle'),
                 seasonNumber: $this->intAttr($node, 'parentIndex'),
                 episodeNumber: $this->intAttr($node, 'index'),
+                ratingKey: $this->attr($node, 'grandparentRatingKey'),
             ),
             // A clip that is not live is a trailer or extra, which the wall
             // ignores; the live case is handled above.

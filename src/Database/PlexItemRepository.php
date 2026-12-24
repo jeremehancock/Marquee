@@ -191,7 +191,7 @@ final class PlexItemRepository
     public function factsForCategory(string $category): array
     {
         $stmt = $this->database->pdo()->prepare(
-            'SELECT filename, title, year, season_number, parent_title, set_keys, added_at
+            'SELECT filename, title, year, season_number, parent_title, set_keys, added_at, rating_key, tmdb_id
                FROM plex_items
               WHERE category = :category'
         );
@@ -210,6 +210,8 @@ final class PlexItemRepository
                 Scalar::string($row['parent_title'] ?? null),
                 PlexItemRecord::splitSetKeys(Scalar::string($row['set_keys'] ?? null)),
                 Scalar::int($row['added_at'] ?? null),
+                Scalar::string($row['rating_key'] ?? null),
+                Scalar::stringOrNull($row['tmdb_id'] ?? null),
             );
         }
 

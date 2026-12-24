@@ -24,6 +24,11 @@ final class PlexSession
         public readonly ?int $seasonNumber = null,
         public readonly ?int $episodeNumber = null,
         public readonly ?int $year = null,
+        /**
+         * The library title being watched: the movie, or an episode's show. Null
+         * where Plex names none, as for Live TV.
+         */
+        public readonly ?string $ratingKey = null,
     ) {
     }
 

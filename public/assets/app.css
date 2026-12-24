@@ -1662,12 +1662,11 @@ h1 {
 
    The 200px minimum is set by the action stack, not by how posters look. A card
    is `aspect-ratio: 2 / 3`, so its height is 1.5x the column; the tallest stack
-   was seven actions for a poster linked to Plex, needing about 295px, which wants
+   is the seven actions of a poster linked to Plex, needing about 295px, which wants
    a column of at least ~197px. At the old 190px minimum a linked poster's
    actions were clipped and the overlay scrolled, which "Poster presentation" has
-   always forbidden ("large enough for the overlay action stack to fit"). A linked
-   poster no longer offers Delete, so its stack is now six and fits with room to
-   spare; the minimum was kept rather than narrowed to match.
+   always forbidden ("large enough for the overlay action stack to fit"). There is
+   no room for an eighth.
 
    Four columns still fit the 912px content column, so nothing changes at full
    width; five never fit at either value. Retune this with the control height in

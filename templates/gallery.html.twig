@@ -2,6 +2,7 @@
 {% import 'partials/_icons.html.twig' as icons %}
 {% import 'partials/_sort.html.twig' as sort_control %}
 {% import 'partials/_transitions.html.twig' as tx %}
+{% import 'partials/gallery_results.html.twig' as cards %}
 
 {% block title %}{{ view.label }} · {{ site_title }}{% endblock %}
 
@@ -169,6 +170,14 @@
 
     {# Cloned by the swipe when its neighbour cache misses. Inert until then. #}
     <template id="swipe-placeholder">{% include 'partials/_swipe_placeholder.html.twig' %}</template>
+
+    {# The four things a card's wall button can say, for the script to swap in after
+       a press. Outside #results so a view change never replaces them, and drawn by
+       the macro the cards use so the two cannot be worded differently. #}
+    <template data-wall-body="hide">{{ cards.wall_body(false, false) }}</template>
+    <template data-wall-body="show">{{ cards.wall_body(true, false) }}</template>
+    <template data-wall-body="hide-all">{{ cards.wall_body(false, true) }}</template>
+    <template data-wall-body="show-all">{{ cards.wall_body(true, true) }}</template>
 
     {# Change poster modal #}
     {# Escape unwinds one layer at a time. This dialog, the confirm dialog and the

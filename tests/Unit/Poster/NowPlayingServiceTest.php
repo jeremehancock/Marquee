@@ -4,15 +4,103 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Poster;
 
+use App\Database\Database;
+use App\Database\PlexItemRecord;
+use App\Database\PlexItemRepository;
+use App\Plex\PlexMediaType;
 use App\Plex\PlexSession;
 use App\Plex\PlexSessionType;
+use App\Poster\Wall\HiddenTitle;
+use App\Poster\Wall\HiddenTitleStore;
 use App\Poster\Wall\NowPlayingService;
 use App\Poster\Wall\StreamToken;
+use App\Poster\Wall\WallVisibility;
 use App\Tests\Support\FakePlexClient;
+use App\Tests\Support\MakesImages;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 final class NowPlayingServiceTest extends TestCase
 {
+    use MakesImages;
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        $this->dir = $this->makeTempDir();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDir($this->dir);
+    }
+
+    private function items(): PlexItemRepository
+    {
+        return new PlexItemRepository(new Database($this->dir . '/marquee.sqlite'));
+    }
+
+    private function hide(PlexMediaType $type, string $key, ?string $tmdbId = null): void
+    {
+        (new HiddenTitleStore($this->dir, new NullLogger()))->add([new HiddenTitle($key, $type, $tmdbId, 'Hidden')]);
+    }
+
+    public function testAHiddenMovieIsDroppedAndAnotherStreamKept(): void
+    {
+        $this->hide(PlexMediaType::Movie, '10');
+
+        $tiles = $this->service([
+            new PlexSession(PlexSessionType::Movie, 'Dune', 'jereme', false, '/t/1', ratingKey: '10'),
+            new PlexSession(PlexSessionType::Movie, 'Solaris', 'kim', false, '/t/2', ratingKey: '11'),
+        ])->tiles();
+
+        self::assertSame(['Solaris'], array_map(static fn ($t): string => $t->title, $tiles));
+    }
+
+    public function testAnEpisodeOfAHiddenShowIsDropped(): void
+    {
+        $this->hide(PlexMediaType::Show, '20');
+
+        self::assertSame([], $this->service([
+            new PlexSession(PlexSessionType::Episode, 'Pilot', 'kim', false, '/t/s', 'A Show', 1, 1, ratingKey: '20'),
+        ])->tiles());
+    }
+
+    /**
+     * A second copy is recognised through our record of it. One that was never
+     * imported has no record, so only its own rating key can match.
+     */
+    public function testAnotherCopyIsRecognisedOnlyOnceImported(): void
+    {
+        $this->hide(PlexMediaType::Movie, '10', '438631');
+        $playing = [new PlexSession(PlexSessionType::Movie, 'Dune', 'jereme', false, '/t/1', ratingKey: '99')];
+
+        self::assertCount(1, $this->service($playing)->tiles());
+
+        $this->items()->upsert(new PlexItemRecord('99', 'movie', 'movies', '4K', 'Dune', 'd.png', 1, tmdbId: '438631'));
+        self::assertSame([], $this->service($playing)->tiles());
+    }
+
+    public function testAnItemNeverImportedIsMatchedByRatingKey(): void
+    {
+        $this->hide(PlexMediaType::Movie, '10');
+
+        self::assertNull($this->items()->findByRatingKey('10'));
+        self::assertSame([], $this->service([
+            new PlexSession(PlexSessionType::Movie, 'Dune', 'jereme', false, '/t/1', ratingKey: '10'),
+        ])->tiles());
+    }
+
+    public function testLiveTvIsAlwaysKept(): void
+    {
+        $this->hide(PlexMediaType::Show, '20');
+
+        self::assertCount(1, $this->service([
+            new PlexSession(PlexSessionType::LiveTv, 'SportsCenter', 'guest', true, ratingKey: '20'),
+        ])->tiles());
+    }
+
     /**
      * @param list<PlexSession> $sessions
      */
@@ -20,7 +108,10 @@ final class NowPlayingServiceTest extends TestCase
     {
         $client = new FakePlexClient(configured: $configured, sessions: $sessions);
 
-        return new NowPlayingService($client, new StreamToken('secret'));
+        return new NowPlayingService($client, new StreamToken('secret'), new WallVisibility(
+            new HiddenTitleStore($this->dir, new NullLogger()),
+            $this->items(),
+        ));
     }
 
     public function testDropsMusicSessions(): void

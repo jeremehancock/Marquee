@@ -8,6 +8,8 @@ use App\Plex\PlexClient;
 use App\Plex\PlexException;
 use App\Plex\PlexFailureMessage;
 use App\Plex\PlexLibrary;
+use App\Poster\Wall\HiddenTitlesNotStored;
+use App\Poster\Wall\WallVisibility;
 use App\Settings\SettingsForm;
 use App\Settings\SettingsStore;
 use App\Settings\SupersededEnvironment;
@@ -43,6 +45,7 @@ final class SettingsController
         private readonly PlexFailureMessage $plexMessage,
         private readonly Flash $flash,
         private readonly SessionInterface $session,
+        private readonly WallVisibility $wallVisibility,
     ) {
     }
 
@@ -74,7 +77,18 @@ final class SettingsController
         }
 
         $this->store->setMany($submission->settings);
-        $this->flash->add('success', 'Settings saved.');
+
+        $show = $submission->values[SettingsForm::FIELD_WALL_SHOW] ?? [];
+        try {
+            $this->wallVisibility->showListed(is_array($show) ? $show : []);
+            $this->flash->add('success', 'Settings saved.');
+        } catch (HiddenTitlesNotStored) {
+            $this->flash->add(
+                'error',
+                'Your settings were saved, but the titles you selected could not be put back on the '
+                . 'Poster Wall. They are still hidden.',
+            );
+        }
 
         return $response->withHeader('Location', '/settings')->withStatus(302);
     }
@@ -106,6 +120,7 @@ final class SettingsController
             // listed here so a stale one can be removed deliberately.
             'unreported_exclusions' => $this->form->unreportedExclusions($libraries->titles),
             'libraries_error' => $libraries->error,
+            'hidden_titles' => $this->wallVisibility->hiddenTitles(),
             'plex_configured' => $this->plex->isConfigured(),
             // Relocated only. What replaced a retired variable is a different
             // sentence in a different place — see the connection screen.

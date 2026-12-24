@@ -167,6 +167,29 @@
             {% endif %}
         </section>
 
+        {# Only the titles to put back are submitted, never the whole list: a page
+           left open since yesterday must not undo what was hidden since. #}
+        <section class="panel form-section">
+            <h2 class="form-section__title">Poster Wall</h2>
+
+            {% if hidden_titles is empty %}
+                <p class="field__hint">Nothing is hidden from the Poster Wall. To hide a
+                   movie or TV show, choose <strong>Hide from wall</strong> on its poster
+                   in the gallery.</p>
+            {% else %}
+                {% set hidden_boxes %}
+                    {% for hidden in hidden_titles %}
+                        {{ form.checkbox('wall_show[]',
+                                         hidden.title ~ ' · ' ~ (hidden.type.value == 'movie' ? 'Movie' : 'TV show'),
+                                         hidden.ratingKey in values.wall_show, null,
+                                         hidden.ratingKey, 'wall-show-' ~ loop.index) }}
+                    {% endfor %}
+                {% endset %}
+                {{ form.checkbox_group('hidden_from_wall', 'Hidden from the wall', hidden_boxes,
+                                       'Select a title to show it on the wall again.') }}
+            {% endif %}
+        </section>
+
         <div class="settings__actions">
             <button type="submit" class="btn btn--accent">Save settings</button>
         </div>

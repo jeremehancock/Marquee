@@ -34,8 +34,10 @@ final class PosterWallService
         PosterCategory::TvShows,
     ];
 
-    public function __construct(private readonly PosterStorage $storage)
-    {
+    public function __construct(
+        private readonly PosterStorage $storage,
+        private readonly WallVisibility $visibility,
+    ) {
     }
 
     /**
@@ -52,6 +54,18 @@ final class PosterWallService
     }
 
     /**
+     * Whether the wall shows this poster: a category it draws from, and a title
+     * nobody has hidden from it.
+     */
+    public function showsPoster(PosterCategory $category, string $filename): bool
+    {
+        return $this->shows($category) && !$this->visibility->isPosterHidden($category, $filename);
+    }
+
+    /**
+     * Hidden titles are dropped before the shuffle and the cut, not after, so a
+     * batch is filled from what is left rather than coming up short.
+     *
      * @return list<Poster>
      */
     public function randomPosters(int $count): array
@@ -62,7 +76,7 @@ final class PosterWallService
 
         $posters = [];
         foreach (self::WORK_CATEGORIES as $category) {
-            foreach ($this->storage->list($category) as $poster) {
+            foreach ($this->visibility->visible($category, $this->storage->list($category)) as $poster) {
                 $posters[] = $poster;
             }
         }

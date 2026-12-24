@@ -182,6 +182,59 @@
         return true;
     }
 
+    // ---- Card-local refresh after hiding or showing a title ----
+    // Whether a title is on the Poster Wall changes one button's words and nothing
+    // about which posters exist, so the grid is left alone: a redraw would lose a
+    // phone user's place, as above.
+    //
+    // `form` may be the touch tray's copy of the button, which is about to be
+    // thrown away. It is only asked which title it was for. What is updated is
+    // every real card in the grid that the press changed: the one acted on, any
+    // other copy of that title, and for a collection each of its movies. The
+    // collections a movie belongs to are not recalculated from here, and catch up
+    // at the next render.
+    function refreshWallActions(form, state) {
+        var scope = document.querySelector('#results');
+        if (!scope) { return; }
+        var forms = Array.prototype.slice.call(scope.querySelectorAll('form[data-refresh="wall"]'));
+        var key = form.getAttribute('data-wall-key');
+        var isCollection = form.getAttribute('data-wall-collection') === '1';
+        var titles = {};
+        titles[form.getAttribute('data-wall-title')] = true;
+
+        var changed = forms.filter(function (other) {
+            if (other.getAttribute('data-wall-key') === key) { return true; }
+            var inCollection = isCollection
+                && other.getAttribute('data-wall-collection') !== '1'
+                && other.getAttribute('data-wall-sets').split(',').indexOf(key) !== -1;
+            if (inCollection) { titles[other.getAttribute('data-wall-title')] = true; }
+            return inCollection;
+        });
+        // An empty title means Plex has not matched it, which is not something
+        // two cards can have in common.
+        delete titles[''];
+        forms.forEach(function (other) {
+            if (changed.indexOf(other) === -1 && titles[other.getAttribute('data-wall-title')]) {
+                changed.push(other);
+            }
+        });
+
+        changed.forEach(function (other) { setWallAction(other, state === 'hide'); });
+    }
+
+    // The button itself stays and only its contents change, so a keyboard user's
+    // focus stays on it. The wanted state is written as the attribute, not only the
+    // property, because the tray copies the card's markup.
+    function setWallAction(form, hidden) {
+        var next = hidden ? 'show' : 'hide';
+        var all = form.getAttribute('data-wall-collection') === '1' ? '-all' : '';
+        var body = document.querySelector('template[data-wall-body="' + next + all + '"]');
+        var button = form.querySelector('button');
+        if (!body || !button) { return; }
+        form.querySelector('input[name="state"]').setAttribute('value', next);
+        button.innerHTML = body.innerHTML;
+    }
+
     // Every mutation endpoint answers 302 -> the gallery page whether it worked
     // or not, so the HTTP status says nothing about whether the poster actually
     // changed; the flash's level is the only signal. Reads the same `.alert`
@@ -2632,6 +2685,8 @@
             });
         }
 
+        var WALL_FAILED = 'Could not change this on the wall. Reload the page and try again.';
+
         function submitForm(form) {
             var action = form.getAttribute('action');
             var data = new FormData(form);
@@ -2642,18 +2697,29 @@
             var refresh = form.getAttribute('data-refresh');
             var category = form.getAttribute('data-category');
             var filename = data.get('filename');
+            var isWall = refresh === 'wall';
             // Nests with the load() below: the counter keeps the indication up
             // until both have settled.
             beginBusy();
             fetch(action, {
                 method: 'POST',
                 body: data,
-                headers: withCsrf({ 'X-Requested-With': 'fetch' }),
+                headers: withCsrf(isWall
+                    ? { Accept: 'application/json', 'X-Requested-With': 'fetch' }
+                    : { 'X-Requested-With': 'fetch' }),
                 credentials: 'same-origin',
             })
-                .then(function (r) { return r.text(); })
-                .then(function (html) {
-                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                .then(function (r) { return isWall ? r.json() : r.text(); })
+                .then(function (answer) {
+                    // `wall` asks for its own outcome instead of reading the flash
+                    // off a gallery page. There is one flash per session, so two
+                    // posters hidden quickly could each be shown the other's.
+                    if (isWall) {
+                        if (answer.status === 'changed') { refreshWallActions(form, data.get('state')); }
+                        dispatch('gallery:toast', { text: answer.message || WALL_FAILED });
+                        return null;
+                    }
+                    var doc = new DOMParser().parseFromString(answer, 'text/html');
                     var flash = extractFlash(doc);
                     // `none` stored nothing, and a `card` mutation that stored
                     // nothing has nothing to re-render either. A `card` mutation
@@ -2674,7 +2740,10 @@
                         if (flash) { dispatch('gallery:toast', { text: flash }); }
                     });
                 })
-                .catch(function () {})
+                .catch(function () {
+                    // Nothing on the card says it failed, so the message has to.
+                    if (isWall) { dispatch('gallery:toast', { text: WALL_FAILED }); }
+                })
                 .finally(function () {
                     endBusy();
                     // Every mutation stales the held neighbours, whatever this
