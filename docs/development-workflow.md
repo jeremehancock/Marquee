@@ -186,9 +186,9 @@ entirely — it is a security control rather than a structural exception. See
 - **`openspec/`** — `config.yaml` holds the project context and per-artifact
   rules that guide AI-generated specs. `openspec/specs/` is the source of truth
   once changes are archived; `openspec/changes/` holds in-flight proposals.
-- **`.agents/skills/openspec-*`**: the OpenSpec skills, committed to the
+- **`.agents/skills/openspec*`**: the OpenSpec skills, committed to the
   repo with links to them in `.claude/skills/`, so Claude Code has them the
-  moment you open the folder: `/openspec-explore`, `/openspec-propose`,
+  moment you open the folder: `/openspec`, `/openspec-explore`, `/openspec-propose`,
   `/openspec-apply-change`, `/openspec-update-change`, `/openspec-sync-specs`,
   `/openspec-archive-change`.
 - **`CLAUDE.md`** — loaded into every Claude Code session automatically. It
@@ -200,7 +200,7 @@ entirely — it is a security control rather than a structural exception. See
 
 ```bash
 npm install -g @fission-ai/openspec
-openspec --version      # this repo uses 2.0.0
+openspec --version      # this repo uses 2.5.0
 ```
 
 ### The mental model
@@ -220,6 +220,7 @@ four** `#`). Archiving folds those deltas into `openspec/specs/`.
 
 | Command | Use it to… |
 | --- | --- |
+| `/openspec` | Ask where a change stands, get help, or edit `openspec/config.yaml`. Points you to the right skill below. |
 | `/openspec-explore` | Think through an idea before committing to a change. No code. |
 | `/openspec-propose` | Create a new change and generate all its artifacts. |
 | `/openspec-apply-change` | Implement the tasks from a change (writes code). |
@@ -560,6 +561,6 @@ Marquee/
 ├─ scripts/           # marquee-plex-test.py (live Plex round-trip tester)
 ├─ docs/              # this file + configuration.md + testing.md + docker.md
 ├─ openspec/          # config.yaml, specs/, changes/
-├─ .agents/skills/    # the OpenSpec skills (/openspec-*)
+├─ .agents/skills/    # the OpenSpec skills (/openspec, /openspec-*)
 └─ .claude/          # /shipit, plus links to the OpenSpec skills
 ```
