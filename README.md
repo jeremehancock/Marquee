@@ -13,9 +13,8 @@ Marquee is a self-hosted web app for managing your Plex posters: Movies, TV
 Shows, TV Seasons and Collections.
 
 Import every poster from Plex, then replace the ones you don't like. Upload your
-own art, paste an image URL, or pick from an online poster search powered by
-[tvtime.dev](https://tvtime.dev). Marquee sends your choice back to Plex and
-locks it so Plex keeps it.
+own art, paste an image URL, or pick from an online poster search. Marquee sends
+your choice back to Plex and locks it so Plex keeps it.
 
 Marquee is a ground-up rewrite of
 [Posteria](https://github.com/jeremehancock/Posteria): same idea, cleaner code,
@@ -692,8 +691,8 @@ fresh import.
 <summary><strong>What's the difference between "Plex Posters" and "Find Posters"?</strong></summary>
 
 **Plex Posters** shows what your own server already has for that item. **Find
-Posters** searches the internet for something new, using
-[tvtime.dev](https://tvtime.dev), an online poster search service.
+Posters** searches the internet for something new. To do that, Marquee contacts
+tvtime.dev, the hosted service that runs the search.
 
 </details>
 
@@ -956,9 +955,6 @@ openspec archive <change>     # fold an implemented change into the specs
 ## Acknowledgements
 
 Marquee is a rewrite of [Posteria](https://github.com/jeremehancock/Posteria).
-
-**Find Posters** is served by [tvtime.dev](https://tvtime.dev), an online
-poster search service.
 
 The [Unraid Community Apps](https://ca.unraid.net/apps/marquee-185eiy60zl7wo2)
 listing was created and is maintained by
